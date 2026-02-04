@@ -81,9 +81,9 @@ erDiagram
 
     ANDEMOS_VVN_2024_ORIENTE {
         int MES PK
-        int 2024
-        int 2025
-        float Var_24_25
+        int VENTAS_2024
+        int VENTAS_2025
+        float VAR_24_25
     }
 ```
 
@@ -355,9 +355,9 @@ WHERE c.EMAIL != a.EMAIL  -- Identificar discrepancias
 -- Uso independiente para análisis de mercado
 SELECT
     MES,
-    `2024` AS VENTAS_2024,
-    `2025` AS VENTAS_2025,
-    `Var 24/25` * 100 AS VARIACION_PORCENTUAL
+    VENTAS_2024,
+    VENTAS_2025,
+    VAR_24_25 * 100 AS VARIACION_PORCENTUAL
 FROM andemos_vvn_2024_oriente
 ORDER BY MES
 ```
