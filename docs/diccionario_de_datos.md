@@ -88,10 +88,6 @@ Registro de negocios y leads del CRM HubSpot para seguros de autos nuevos. Inclu
 | `Medio UTM` | string | 21.2% | Medio de marketing (cpc, meta, pmax, etc.) |
 | `Campaña UTM` | string | 23.0% | Nombre de la campaña |
 
-**Observaciones:**
-- Alto porcentaje de nulos en etapas avanzadas indica que muchos leads no completan el pipeline
-- Los tiempos por etapa permiten identificar cuellos de botella en el proceso
-- La atribución UTM permite análisis de efectividad de campañas de marketing
 
 ---
 
@@ -201,13 +197,6 @@ Registro completo de pólizas de seguros de autos emitidas en diciembre de 2025.
 | `CONSEN_PERFILADO` | string | 4.1% | Consentimiento para perfilado (S/N) |
 | `NVRIESGO` | string | 9.8% | Nivel de riesgo (A: Alto, M: Medio, B: Bajo) |
 
-**Observaciones:**
-- La mayoría de campos tienen baja tasa de nulos (<5%), indicando buena calidad de datos
-- Alta cardinalidad en PLACA, NUMID y Key_Doc confirman su rol como identificadores
-- 90.5% de las pólizas son del producto "Autos Plus"
-- 94.9% de clientes son personas naturales (Cédula de ciudadanía)
-- Distribución geográfica concentrada en Bogotá (39.6%) y Antioquia (31.3%)
-- Canal principal es Agente (56.2%), seguido por Resto (39.8%)
 
 ---
 
@@ -521,22 +510,6 @@ Tabla única consolidada de todas las pólizas de seguros de autos en Colombia. 
 | `ENTORNO` / `DISPOSITIVO` / `NO_PAPELERIA` | string | 100.0%/99.9%/100.0% | Datos operativos |
 | `CODIGO_CIUU` / `CIUDAD_TOMADOR` / `COMPANIA` / `BUSINESS_FLAG_FLEET` | decimal | 100.0%/55.2% | Campos sin uso |
 
-**Observaciones:**
-- Dataset histórico completo con 261 campos para análisis actuarial y financiero profundo
-- Alta concentración de nulos (98.2%) en campos de siniestros/reservas (solo poblados cuando aplica)
-- Estructura compleja de relaciones entre pólizas (renovaciones, suplementos, anulaciones)
-- Múltiples dimensiones de primas: cartera, nuevos negocios, renovaciones, periodos
-- Sistema robusto de DPNR (bonus-malus) para gestión de descuentos
-- Trazabilidad completa de movimientos: 21 indicadores de negocio y 11 pólizas relacionadas
-- Datos preparados para reporting regulatorio (SFC) y análisis de rentabilidad
-
-**Casos de Uso Principales:**
-1. Análisis actuarial y tarificación
-2. Gestión de siniestralidad y reservas técnicas
-3. Seguimiento de renovaciones y retención
-4. Análisis de rentabilidad por canal/agente/producto
-5. Reporting regulatorio
-6. Análisis de cartera y exposición al riesgo
 
 ---
 
@@ -602,26 +575,6 @@ Reporte de seguimiento de ventas de vehículos nuevos (VVN) de la zona Oriente, 
 | 4 (Abril) | 1,156 | 1,414 | +22.3% |
 | 5 (Mayo) | 1,154 | 1,478 | +28.1% |
 
-**Observaciones:**
-- Dataset completamente poblado sin valores nulos (calidad de datos 100%)
-- Cada mes tiene valores únicos, lo que confirma la granularidad mensual correcta
-- Crecimiento promedio del 32.6% indica tendencia positiva en ventas para 2025
-- Febrero 2025 es el único mes con decrecimiento (-0.8%) respecto a 2024
-- Alta variabilidad en crecimiento entre meses (desviación estándar: 18.5 puntos porcentuales)
-- Los meses con mejor desempeño superan el 40% de crecimiento
-
-**Casos de Uso Principales:**
-1. Análisis de tendencias de ventas año contra año
-2. Identificación de estacionalidad en ventas de autos
-3. Evaluación de cumplimiento de metas comerciales
-4. Proyección de ventas para periodos futuros
-5. Benchmarking regional (zona Oriente)
-6. Reportes ejecutivos de performance
-
-**Relaciones con otras tablas:**
-- Puede cruzarse con `crm_hubspot` usando fecha de creación del negocio para validar conversiones
-- Se vincula con `autos_122025` por periodo temporal para análisis de emisiones
-- Complementa la información de `thunica_autos_col` para análisis de nuevos negocios por región
 
 ---
 
@@ -783,31 +736,6 @@ Tabla maestra consolidada de todos los asegurados y clientes de Allianz Colombia
 - PUBLICA_EXPUESTA: 20.3%
 - TELEFONO3: 23.7%
 
-**Observaciones:**
-- Dataset masivo con 4.8M de clientes únicos
-- Alta cardinalidad en ASEGURADO (key primaria perfecta)
-- NIF_ALTER es el identificador más utilizado (98% poblado)
-- 97.4% de registros con ingresos declarados como $0 o sin info
-- Alto porcentaje de nulos en campos de consentimientos (>70% en PUBLICA_EXPUESTA)
-- Lista Robinson: 39% de clientes han optado por no recibir comunicaciones
-- Campo UGRANCLI completamente vacío (candidato para eliminación)
-- Buena cobertura en datos de contacto: 62% con teléfono, 78% con email
-
-**Casos de Uso Principales:**
-1. Análisis de segmentación de clientes
-2. Campañas de marketing dirigido (respetando Lista Robinson)
-3. Análisis demográfico y geográfico
-4. Perfil financiero de clientes
-5. Cumplimiento normativo (PEPs, consentimientos)
-6. Análisis de calidad de datos de contacto
-7. Cross-selling y up-selling basado en perfil
-8. Gestión de preferencias de comunicación
-
-**Relaciones con otras tablas:**
-- Se vincula con `autos_122025` por `NUMID` → `NIF_ALTER` para obtener perfil del cliente
-- Se relaciona con `thunica_autos_col` por `TOMADOR` → `ASEGURADO` para datos completos del tomador
-- Puede cruzarse con `crm_hubspot` por `Número de identificación` → `NIF_ALTER` para análisis de leads
-- Base para enriquecimiento de cualquier tabla que tenga identificación de cliente
 
 ---
 
@@ -1033,46 +961,6 @@ Tabla maestra consolidada de todos los tomadores de pólizas de Allianz Colombia
 - Email Pendiente Verificar: 25.0%
 - Teléfono principal validado: 33.0%
 - Teléfono secundario validado: 41.5%
-
-**Observaciones Críticas:**
-- Dataset de 1.2M tomadores con alta cardinalidad en key primaria (TOMADOR)
-- NIF_ALTER es el identificador más utilizado (93.7% poblado)
-- **Lista Robinson muy alta: 74.3%** - Mayoría de clientes NO desea comunicaciones
-- Consentimiento comercial electrónico: 92.1% ha dado consentimiento
-- Consentimiento perfilado: Solo 53.7% ha dado consentimiento
-- 5 campos completamente vacíos (candidatos para eliminación)
-- Estado DPI: 71% inactivos vs 29% activos
-- Calidad de email: 69% verificados, 25% pendientes, 6% inválidos
-- eCliente: 90% activos, 10% caducados/dados de baja
-- Nivel de riesgo: Mayoría clasificado como Medio (65%)
-
-**Casos de Uso Principales:**
-1. Gestión de relaciones con tomadores de pólizas
-2. Campañas de marketing (respetando Lista Robinson y consentimientos)
-3. Análisis demográfico y socioeconómico
-4. Cumplimiento normativo (GDPR, HABEAS DATA)
-5. Gestión de preferencias de comunicación
-6. Análisis de calidad y validación de datos de contacto
-7. Segmentación de clientes por riesgo
-8. Trazabilidad de cambios y auditoría
-9. Análisis de penetración digital (eCliente)
-10. Cross-selling basado en perfil y consentimientos
-
-**Relaciones con otras tablas:**
-- Se vincula con `thunica_autos_col` por `TOMADOR` → `TOMADOR` para obtener perfil completo del tomador
-- Se relaciona con `asegurados` por `NIF_ALTER` para comparar datos tomador vs asegurado
-- Puede cruzarse con `autos_122025` por `NUMID` → `NIF_ALTER` para análisis de pólizas
-- Se complementa con `crm_hubspot` por `Número de identificación` → `NIF_ALTER` para análisis de pipeline
-
-**Diferencias clave vs ASEGURADOS:**
-- CLIENTES tiene más campos (92 vs 46)
-- Menor cantidad de registros (1.2M vs 4.8M) - enfocado en tomadores activos
-- Mayor porcentaje en Lista Robinson (74% vs 39%)
-- Mejor calidad de email (69% verificados vs información menos estructurada)
-- Incluye estados de validación de contactos
-- Tiene información de eCliente y fidelización
-- Más detalle en consentimientos específicos
-- Información de usuarios que realizaron cambios
 
 ---
 
