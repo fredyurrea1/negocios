@@ -1,0 +1,45 @@
+# Análisis de datos
+pandas>=2.0.0
+numpy>=1.24.0
+openpyxl>=3.1.0  # Para leer archivos Excel
+xlrd>=2.0.1      # Para archivos .xls antiguos
+
+# Visualización
+matplotlib>=3.7.0
+seaborn>=0.12.0
+plotly>=5.14.0
+
+# Machine Learning
+scikit-learn>=1.3.0
+xgboost>=1.7.0
+lightgbm>=3.3.5
+
+# Utilidades
+jupyter>=1.0.0
+jupyterlab>=4.0.0
+ipykernel>=6.25.0
+tqdm>=4.65.0
+
+# Preprocesamiento
+category-encoders>=2.6.0
+imbalanced-learn>=0.11.0
+
+# Validación y testing
+pytest>=7.4.0
+pytest-cov>=4.1.0
+
+# Documentación
+sphinx>=7.0.0
+sphinx-rtd-theme>=1.3.0
+
+# Control de calidad
+black>=23.0.0
+flake8>=6.0.0
+mypy>=1.4.0
+
+# Optimización de memoria
+pyarrow>=12.0.0  # Para archivos parquet
+
+# Otros
+python-dotenv>=1.0.0  # Para variables de entorno
+pyyaml>=6.0.0         # Para archivos de configuración

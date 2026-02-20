@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python exploratory_data_analysis.py:*)",
+      "Bash(python:*)",
+      "Bash(tr:*)",
+      "Bash(ls:*)"
+    ]
+  }
+}

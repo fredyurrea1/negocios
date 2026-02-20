@@ -1,0 +1,213 @@
+# Configuración de esquemas y pre-procesamiento de datos
+#
+# Este archivo define la configuración de limpieza y transformación
+# para cada dataset del proyecto.
+
+motor:
+  # CRM HubSpot - Negocios y leads
+  crm_hubspot:
+    drop_duplicates: true
+    optimize_memory: true
+
+    # Columnas de fechas a convertir a datetime
+    date_columns:
+      - FECHA_CREACION
+      - FECHA_CIERRE
+      - FECHA_ULTIMA_ACTIVIDAD
+      - FECHA_COTIZACION
+
+    # Columnas categóricas (baja cardinalidad)
+    categorical_columns:
+      - ETAPA_NEGOCIO
+      - PIPELINE
+      - CANAL
+      - TIPO_NEGOCIO
+      - MARCA
+      - LINEA_NEGOCIO
+
+    # Columnas de identificadores a normalizar
+    id_columns:
+      - NUM_IDENTIFICACION
+      - NUMID
+      - NIF_ALTER
+
+    # Columnas de texto a estandarizar (mayúsculas)
+    text_columns:
+      - NOMBRE
+      - MARCA
+      - MODELO
+      - CIUDAD
+
+    # Columnas a eliminar (si existen y no son necesarias)
+    # columns_to_drop:
+    #   - COLUMNA_TEMPORAL
+    #   - COLUMNA_INTERNA
+
+  # Pólizas Autos Diciembre 2025
+  autos_122025:
+    drop_duplicates: false  # Las pólizas no deberían tener duplicados
+    optimize_memory: true
+
+    date_columns:
+      - FECHA_INICIO_VIGENCIA
+      - FECHA_FIN_VIGENCIA
+      - FECHA_EMISION
+      - FECHA_PAGO
+
+    categorical_columns:
+      - CANAL
+      - RAMO
+      - TIPO_POLIZA
+      - FORMA_PAGO
+      - MARCA_VEHICULO
+      - LINEA_VEHICULO
+      - ESTADO_POLIZA
+
+    id_columns:
+      - NUM_POLIZA
+      - NUM_IDENTIFICACION
+      - NUMID
+
+    text_columns:
+      - NOMBRE_ASEGURADO
+      - MARCA_VEHICULO
+      - LINEA_VEHICULO
+      - CIUDAD
+      - DEPARTAMENTO
+
+  # Tabla Única Histórica Autos Colombia
+  thunica_autos_col:
+    drop_duplicates: false
+    optimize_memory: true
+
+    # Para este archivo grande, especifica solo las columnas necesarias
+    # Descomenta y completa según tu análisis
+    # columns_to_keep:
+    #   - NUM_POLIZA
+    #   - FECHA_INICIO_VIGENCIA
+    #   - FECHA_FIN_VIGENCIA
+    #   - CANAL
+    #   - ...
+
+    date_columns:
+      - FECHA_INICIO_VIGENCIA
+      - FECHA_FIN_VIGENCIA
+      - FECHA_EMISION
+
+    categorical_columns:
+      - CANAL
+      - RAMO
+      - MARCA_VEHICULO
+      - TIPO_POLIZA
+      - ESTADO_POLIZA
+
+    id_columns:
+      - NUM_POLIZA
+      - NUM_IDENTIFICACION
+
+  # Maestro de Asegurados
+  asegurados:
+    drop_duplicates: true  # Eliminar duplicados por ID
+    optimize_memory: true
+
+    # Para tablas maestras grandes, mantener solo columnas relevantes
+    # Descomenta y especifica las columnas que necesitas
+    # columns_to_keep:
+    #   - NUMID
+    #   - NOMBRE
+    #   - FECHA_NACIMIENTO
+    #   - SEXO
+    #   - CIUDAD
+    #   - ...
+
+    date_columns:
+      - FECHA_NACIMIENTO
+      - FECHA_REGISTRO
+
+    categorical_columns:
+      - SEXO
+      - ESTADO_CIVIL
+      - TIPO_IDENTIFICACION
+      - CIUDAD
+      - DEPARTAMENTO
+
+    id_columns:
+      - NUMID
+      - NUM_IDENTIFICACION
+
+    text_columns:
+      - NOMBRE
+      - APELLIDO
+      - CIUDAD
+      - DEPARTAMENTO
+
+  # Maestro de Clientes/Tomadores
+  clientes:
+    drop_duplicates: true
+    optimize_memory: true
+
+    date_columns:
+      - FECHA_REGISTRO
+      - FECHA_ULTIMA_ACTUALIZACION
+
+    categorical_columns:
+      - TIPO_CLIENTE
+      - TIPO_IDENTIFICACION
+      - CIUDAD
+      - DEPARTAMENTO
+      - SEGMENTO
+
+    id_columns:
+      - NUMID
+      - NUM_IDENTIFICACION
+      - NIF_ALTER
+
+    text_columns:
+      - NOMBRE
+      - RAZON_SOCIAL
+      - CIUDAD
+
+  # Andemos VVN - Ventas de Vehículos Nuevos
+  andemos_vvn:
+    drop_duplicates: false
+    optimize_memory: true
+
+    date_columns:
+      - FECHA_VENTA
+      - MES_VENTA
+
+    categorical_columns:
+      - MARCA
+      - LINEA
+      - SEGMENTO
+      - CIUDAD
+      - DEPARTAMENTO
+      - TIPO_VEHICULO
+
+    text_columns:
+      - MARCA
+      - LINEA
+      - MODELO
+      - CIUDAD
+
+hogar:
+  # Configuraciones para datasets de hogar
+  # Agregar cuando estén disponibles
+  # ejemplo_hogar:
+  #   drop_duplicates: true
+  #   optimize_memory: true
+  #   ...
+
+# Configuración global (aplicable a todos los datasets si no se especifica)
+global:
+  # Operación de estandarización de texto por defecto
+  text_operation: upper
+
+  # Siempre optimizar memoria por defecto
+  optimize_memory: true
+
+  # Formato de salida para archivos procesados
+  output_format: parquet  # parquet es más eficiente que CSV
+
+  # Opciones de compresión para parquet
+  parquet_compression: snappy  # Opciones: snappy, gzip, brotli, none

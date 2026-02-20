@@ -1,0 +1,41 @@
+# Archivo de configuración de ejemplo
+# Copiar este archivo como config.yaml y ajustar según sea necesario
+
+# IMPORTANTE: Las rutas de datos se gestionan automáticamente mediante src/utils/paths.py
+# No necesitas modificar rutas aquí. Solo necesitas:
+#   1. Copiar .env.example a .env
+#   2. Actualizar tu código de usuario en .env
+#
+# Para usar las rutas en tu código:
+#   from src.utils.paths import get_file_path
+#   ruta = get_file_path("Negocios Autos 2025.xlsx", product="motor")
+
+# Nombres de archivos de datos (solo los nombres, las rutas se gestionan automáticamente)
+data:
+  motor:
+    crm_hubspot: "Negocios Autos 2025.xlsx"
+    autos_122025: "Autos_122025.xlsx"
+    thunica_autos_col: "THUNICA_AUTOS_COL.csv"
+    andemos_vvn: "Andemos_VVN_2025_Oriente.xlsx"
+    asegurados: "ASEGURADOS.csv"
+    clientes: "CLIENTES.csv"
+
+  hogar:
+    # Agregar nombres de archivos de hogar aquí cuando estén disponibles
+
+# Parámetros de modelado
+modeling:
+  test_size: 0.2
+  random_state: 42
+  cv_folds: 5
+
+# Configuración de visualización
+visualization:
+  style: "seaborn-v0_8"
+  figure_size: [12, 8]
+  dpi: 100
+
+# Logging
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
