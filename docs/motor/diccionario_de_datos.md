@@ -2,6 +2,24 @@
 
 ## 📑 Catálogo de Tablas
 
+## Índice rápido
+
+### Fuentes internas y operativas
+
+- [crm_hubspot](#crm_hubspot)
+- [CLIENTESVIGENTES](#clientesvigentes)
+- [COTIZACIONES_AUTOS_NEW](#cotizaciones_autos_new)
+- [ANDEMOS](#andemos)
+
+### Fuentes externas territoriales
+
+- [raw_2026_poblacion_dane](#raw_2026_poblacion_dane)
+- [CRECIMIENTO_DEL_PARQUE_AUTOMOTOR_RUNT2.0](#crecimiento_del_parque_automotor_runt20)
+- [SHAPES_GEOGRAFIA](#shapes_geografia)
+
+---
+
+<a id="crm_hubspot"></a>
 ### 🗂️ crm_hubspot
 
 | Atributo | Detalle |
@@ -88,882 +106,521 @@ Registro de negocios y leads del CRM HubSpot para seguros de autos nuevos. Inclu
 | `Medio UTM` | string | 21.2% | Medio de marketing (cpc, meta, pmax, etc.) |
 | `Campaña UTM` | string | 23.0% | Nombre de la campaña |
 
-
 ---
 
-### 🗂️ autos_122025
+<a id="clientesvigentes"></a>
+### 🗂️ CLIENTESVIGENTES
 
 | Atributo | Detalle |
 |----------|---------|
-| **Fuente** | SISTEMA INTERNO |
-| **Ruta** | Autos_122025.xlsx |
-| **Keys** | `PLACA`, `NUMID`, `Key_Doc`, `ID` |
-| **Tipo** | Tabla transaccional de pólizas |
+| **Fuente** | Base interna de clientes vigentes |
+| **Ruta** | CLIENTESVIGENTES.xlsx |
+| **Keys** | `ID`, `TIPOID`, `NUMID`, `POLIZA`, `APLICA`, `Key_doc`, `Key` |
+| **Tipo** | Tabla de clientes vigentes y pólizas asociadas |
 
 **Descripción:**
-Registro completo de pólizas de seguros de autos emitidas en diciembre de 2025. Incluye información detallada del cliente, vehículo, intermediario, datos financieros, métricas de valor de cliente y segmentación.
+Base de clientes vigentes usada para construir perfiles de cliente, comparar el
+intermediario `CLAVE DIRECTA LEADS` frente a otros intermediarios y analizar
+características demográficas, financieras, profesionales, geográficas y de
+vehículo.
 
-**Estadísticas:**
-- Total de registros: 216,164
-- Total de columnas: 47
-- Periodo: Diciembre 2025
+**Granularidad:**
+Una fila por combinación de cliente, póliza, aplicación y atributos comerciales
+disponibles en la fuente.
 
 ## 📖 Diccionario de Datos
 
-### Identificación del Cliente
+### Identificación
 
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `ID` | int | 0% | Identificador único del registro |
-| `TIPOID` | string | 0% | Tipo de identificación (Cédula de ciudadanía, NIT, Cédula de extranjería, etc.) |
-| `NUMID` | string | 0% | Número de identificación |
-| `Key_Doc` | string | 0% | Clave compuesta: TIPOID + NUMID |
+| Campo | Tipo | Descripción |
+|-------|------|-------------|
+| `ID` | string/int | Identificador interno del registro. |
+| `TIPOID` | category/string | Tipo de documento o identificación del cliente. |
+| `NUMID` | string/int | Número de identificación del cliente. Debe tratarse como identificador. |
+| `POLIZA` | string/int | Número de póliza asociada al cliente. |
+| `APLICA` | string/int | Número de aplicación o suplemento asociado a la póliza. |
+| `Key_doc` | string | Llave documental construida para cruces por cliente/documento. |
+| `Key` | string | Llave compuesta o técnica de la fuente. |
 
-### Información del Vehículo y Producto
+### Producto y Póliza
 
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `PLACA` | string | 0% | Placa del vehículo asegurado |
-| `RAMO` | int | 0% | Código de ramo de seguro (1241, 1242, 1243) |
-| `LOB` | string | 0% | Línea de negocio (Autos) |
-| `PRODUCTO` | string | 0% | Tipo de producto (Autos Plus, Llave en Mano, Todo Riesgo, etc.) |
+| Campo | Tipo | Descripción |
+|-------|------|-------------|
+| `RAMO` | category/int | Código del ramo de la póliza. |
+| `LOB` | category/string | Línea de negocio. |
+| `FIGURA` | category/string | Figura del cliente dentro de la relación con la póliza. |
+| `PRODUCTO` | category/string | Producto asociado a la póliza o cliente. |
+| `FEFECTO` | date/string | Fecha de efecto de la póliza. |
+| `FANUL` | date/string | Fecha de anulación, cuando aplique. |
 
-### Información Comercial
+### Intermediario y Estructura Comercial
 
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `CLAVE` | int | 0% | Código del intermediario |
-| `INTERMEDIARIO` | string | 0% | Nombre del intermediario o asesor |
-| `SUCURSAL` | int | 0% | Código de sucursal |
-| `TXZONA` | string | 0% | Descripción de la zona/sucursal |
-| `TXSUCURS` | string | 0% | Nombre de la sucursal |
-| `TXCANAL` | string | 0% | Canal de distribución (Agente, Resto, Corredor) |
-| `TXDC` | string | 0% | Dirección Comercial |
-| `TXDT` | string | 0% | Dirección Territorial |
+| Campo | Tipo | Descripción |
+|-------|------|-------------|
+| `CLAVE` | string/int | Clave comercial o código asociado al intermediario. |
+| `INTERMEDIARIO` | string/category | Nombre del intermediario. Campo principal para filtrar `CLAVE DIRECTA LEADS`. |
+| `SUCURSAL` | category/int | Código de sucursal. |
+| `TXCANAL` | category/string | Canal comercial reportado por la fuente. |
+| `TXSUCURS` | string/category | Nombre o descripción de la sucursal. |
+| `TXDC` | string/category | Dirección comercial. |
+| `TXDT` | string/category | Dirección territorial. |
+| `TXZONA` | string/category | Zona comercial o territorial. |
+| `AGENTE` | string/int | Código de agente asociado. |
+| `Canal` | string/category | Canal comercial normalizado o derivado. |
+| `CLAVE2` | string/int | Clave comercial alternativa o secundaria. |
+| `UC` | string/category | Unidad comercial. |
+| `KEY_UC` | string | Llave asociada a la unidad comercial. |
+| `Regional` | string/category | Regional comercial asociada al cliente o póliza. |
 
-### Información Geográfica
+### Ubicación
 
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `POBLACION` | string | 0.9% | Ciudad de residencia |
-| `CODPROV` | decimal | 0.8% | Código de provincia/departamento |
-| `CODPAIS` | string | 0.8% | País del cliente |
-| `PAISDOM` | string | 0.8% | País de domicilio |
-| `CODINE` | decimal | 1.0% | Código DANE del municipio |
-| `DOMICILI` | string | 1.0% | Dirección de domicilio |
+| Campo | Tipo | Descripción |
+|-------|------|-------------|
+| `POBLACION` | string/category | Municipio o población asociada al cliente. |
+| `CODPROV` | string/int | Código de provincia, departamento o división territorial según la fuente. |
+| `CODPAIS` | string/int | Código de país. |
+| `PAISDOM` | string/category | País de domicilio. |
+| `CODINE` | string/int | Código DANE municipal para cruces geográficos y mapas. |
+| `DOMICILI` | string | Dirección de domicilio del cliente. |
 
-### Información Personal y Demográfica
+### Perfil del Cliente
 
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `SEXO` | string | 5.0% | Género del cliente (Varón, Hembra, M, F, H) |
-| `ECIVIL` | string | 12.1% | Estado civil (Soltero, Casado, Viudo, etc.) |
-| `SITULABORAL` | string | 14.5% | Situación laboral (Empleado, Independiente, Ama de casa, etc.) |
-| `PROF` | string | 0.8% | Código de profesión |
-| `FECHNACI` | string | 0.8% | Fecha de nacimiento (formato DD/MM/YYYY) |
-| `Edad` | decimal | 5.7% | Edad del cliente en años |
-| `Generacion` | string | 5.7% | Generación demográfica (Generación Y, Baby Boomers, Generación Z, etc.) |
+| Campo | Tipo | Descripción |
+|-------|------|-------------|
+| `SEXO` | category/string | Sexo o género reportado para el cliente. |
+| `ECIVIL` | category/string | Estado civil del cliente. |
+| `SITULABORAL` | category/string | Situación laboral del cliente. |
+| `PROF` | category/string | Profesión u ocupación del cliente. |
+| `FECHNACI` | date/string | Fecha de nacimiento. |
+| `Edad` | int | Edad del cliente. |
+| `Generacion` | category/string | Generación demográfica asignada al cliente. |
+| `SEGMENTO_VC` | category/string | Segmento de valor de cliente. |
 
-### Información Financiera
+### Perfil Financiero y Riesgo
 
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `ACTIVOS` | decimal | 0.8% | Total de activos del cliente |
-| `PASIVOS` | decimal | 0.8% | Total de pasivos del cliente |
-| `INGRESOS` | string | 0.8% | Ingresos mensuales/anuales |
-| `EGRESOS` | string | 0.8% | Egresos mensuales/anuales |
-| `PATRIMONIO` | decimal | 3.9% | Patrimonio neto (Activos - Pasivos) |
-| `CIIU` | decimal | 4.2% | Código de actividad económica |
+| Campo | Tipo | Descripción |
+|-------|------|-------------|
+| `ACTIVOS` | currency/numeric | Valor de activos del cliente. |
+| `PASIVOS` | currency/numeric | Valor de pasivos del cliente. |
+| `INGRESOS` | currency/numeric | Ingresos del cliente reportados por la fuente. |
+| `EGRESOS` | currency/numeric | Egresos del cliente reportados por la fuente. |
+| `PATRIMONIO` | currency/numeric | Patrimonio del cliente. |
+| `CIIU` | string/int | Código de actividad económica. |
+| `NVRIESGO` | category/string | Nivel de riesgo asignado al cliente. |
 
-### Métricas de Cliente
+### Consentimientos y Restricciones
 
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `Antigüedad` | decimal | 5.7% | Años como cliente de Allianz |
-| `Nivel_Antig` | string | 5.7% | Nivel de antigüedad (Nivel 1 a 5) |
-| `Dens_POL` | decimal | 5.6% | Densidad de pólizas (cantidad de pólizas totales) |
-| `Dens_LOB` | decimal | 5.6% | Densidad por línea de negocio (cantidad de LOBs diferentes) |
-| `Valor_de_Cliente` | decimal | 5.7% | Valor calculado del cliente |
-| `Mix` | string | 5.7% | Combinación de productos contratados (ej: "Autos, Salud") |
-| `Cross` | string | 5.7% | Productos candidatos para cross-selling |
-| `SEGMENTO_VC` | string | 0% | Segmento de valor de cliente (Black, Blue, Platinum, Gold) |
+| Campo | Tipo | Descripción |
+|-------|------|-------------|
+| `ROBINSON` | category/string | Indicador de restricción de comunicaciones comerciales. |
+| `CONFCOMELE` | category/string | Consentimiento comercial electrónico. |
+| `CONSEN_PERFILADO` | category/string | Consentimiento para perfilamiento del cliente. |
 
-### Consentimientos y Riesgo
+### Valor, Antigüedad y Relación con Allianz
 
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `ROBINSON` | string | 0.8% | Lista Robinson - Opt-out de comunicaciones (S/N) |
-| `CONFCOMELE` | string | 4.0% | Consentimiento comercial electrónico (S/N) |
-| `CONSEN_PERFILADO` | string | 4.1% | Consentimiento para perfilado (S/N) |
-| `NVRIESGO` | string | 9.8% | Nivel de riesgo (A: Alto, M: Medio, B: Bajo) |
+| Campo | Tipo | Descripción |
+|-------|------|-------------|
+| `Antigüedad` | numeric | Antigüedad del cliente o relación con Allianz. |
+| `Nivel_Antig` | category/string | Nivel o tramo de antigüedad asignado. |
+| `Dens_POL` | numeric | Densidad o conteo de pólizas asociadas al cliente. |
+| `Dens_LOB` | numeric | Densidad de líneas de negocio asociadas al cliente. |
+| `Valor_de_Cliente` | numeric | Valor calculado del cliente. |
+| `Mix` | string/category | Mezcla de productos asociados al cliente. |
+| `Cross` | string/category | Variable asociada a venta cruzada o productos potenciales. |
 
+### Vehículo
+
+| Campo | Tipo | Descripción |
+|-------|------|-------------|
+| `PLACA` | string | Placa del vehículo asociado. |
+| `CODFASECOLDA` | string/int | Código Fasecolda del vehículo. |
+| `Marca` | category/string | Marca comercial del vehículo. |
+| `Clase` | category/string | Clase del vehículo. |
+| `Referencia1` | string/category | Referencia o línea principal del vehículo. |
+| `Referencia2` | string/category | Referencia o versión secundaria del vehículo. |
+
+### Reglas de Tipado Recomendadas
+
+| Grupo | Variables | Recomendación |
+|-------|-----------|---------------|
+| Identificadores | `ID`, `TIPOID`, `NUMID`, `POLIZA`, `APLICA`, `Key_doc`, `Key`, `PLACA`, `CODFASECOLDA`, `CODINE` | Cargar como texto cuando se requiera preservar formato o evitar notación científica. |
+| Perfil cliente | `SEXO`, `ECIVIL`, `SITULABORAL`, `PROF`, `Generacion`, `SEGMENTO_VC` | Cargar como texto/categoría para filtros y segmentación. |
+| Geografía | `POBLACION`, `CODINE`, `Regional`, `TXZONA` | Normalizar nombres y usar `CODINE` como llave principal para mapas municipales. |
+| Montos | `ACTIVOS`, `PASIVOS`, `INGRESOS`, `EGRESOS`, `PATRIMONIO` | Cargar como numérico/currency. |
+| Fechas | `FECHNACI`, `FEFECTO`, `FANUL` | Parsear como fecha cuando el formato de origen sea consistente. |
 
 ---
 
-### 🗂️ thunica_autos_col
+<a id="cotizaciones_autos_new"></a>
+### 🗂️ COTIZACIONES_AUTOS_NEW
 
 | Atributo | Detalle |
 |----------|---------|
-| **Fuente** | TABLA ÚNICA AUTOS COLOMBIA |
-| **Ruta** | THUNICA_AUTOS_COL.csv |
-| **Keys** | `POLIZA`, `APLICA`, `PLACA`, `TOMADOR` |
-| **Tipo** | Tabla única consolidada - Histórico completo |
+| **Fuente** | SISTEMA DE COTIZACIONES |
+| **Ruta** | AZURE |
+| **Keys** | `NRO_OPERACION` |
+| **Tipo** | Tabla transaccional de cotizaciones |
 
 **Descripción:**
-Tabla única consolidada de todas las pólizas de seguros de autos en Colombia. Base de datos histórica que incluye información completa del vehículo, cliente, primas, comisiones, siniestros, reservas técnicas, renovaciones y toda la trazabilidad operativa y financiera de las pólizas.
+Fuente de cotizaciones de autos/motos con información de producto, póliza,
+sucursal, agente, tomador, asegurado, vehículo, canal, valor asegurado,
+primas cotizadas por plan y score crediticio. Contiene cotizaciones que entran
+por todos los canales y agentes.
 
-**Estadísticas:**
-- Total de registros: 1,115,988
-- Total de columnas: 261
-- Periodo: Hasta 31/01/2026
-- Memoria: 5.7 GB
+**Granularidad:**
+Una fila por operación de cotización.
 
 ## 📖 Diccionario de Datos
 
-### 1. Identificación de Póliza (8 campos)
+### Identificación de la Cotización
 
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `FECHA` | string | 0% | Fecha de corte (31/01/2026) |
-| `CIA` | int | 0% | Código de compañía (3 = Allianz Colombia) |
-| `AGRUPACM` | int | 0% | Agrupación de ramos (1010, 1040, 1050) |
-| `RAMO` | int | 0% | Código de ramo (1241-1382) |
-| `POLIZA` | int | 0% | Número de póliza |
-| `APLICA` | int | 0% | Número de aplicación/suplemento |
-| `TOMADOR` | decimal | 5.1% | Código del tomador de la póliza |
-| `CARTERA_PROYECTOS` | string | 5.5% | Tipo de cartera (C = Cartera) |
+| Campo | Tipo | Descripción |
+|-------|------|-------------|
+| `NRO_OPERACION` | string/int | Identificador de la operación de cotización. Se recomienda usarlo como llave técnica de la cotización. |
+| `PRODUCTO` | category/int | Código del producto o ramo cotizado. |
+| `POLIZA` | string/int | Número de póliza asociado a la cotización, cuando exista relación con una póliza emitida o previa. |
 
-### 2. Información del Vehículo (13 campos)
+### Canal, Sucursal y Agente
 
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `PLACA` | string | 5.5% | Placa del vehículo |
-| `MODELO` | decimal | 5.5% | Año del modelo |
-| `MARCA` | decimal | 5.5% | Código de marca |
-| `CLASE` | decimal | 5.5% | Código de clase |
-| `TIPO` | decimal | 5.5% | Código de tipo |
-| `VERSION` | string | 23.8% | Versión completa con código FASECOLDA |
-| `CODFASECOLDA` | decimal | 5.5% | Código FASECOLDA |
-| `SERVICIO` / `USO` | string | 5.5% | Tipo de servicio (P0003=Particular, B0002=Público) |
-| `CHASIS` | string | 5.6% | Número de chasis |
-| `MOTOR` | string | 6.2% | Número de motor |
-| `SERIE` | string | 6.4% | Número de serie |
-| `NUMERO_VIN` | string | 100.0% | Número VIN |
+| Campo | Tipo | Descripción |
+|-------|------|-------------|
+| `SUCURSAL` | category/int | Código de la sucursal asociada a la cotización. |
+| `AGENTE` | string/int | Código del agente, intermediario o asesor asociado a la cotización. |
+| `NOM_AGENTE` | string | Nombre del agente, agencia, corredor o intermediario. |
+| `CANAL` | category/string | Canal por el cual ingresa o se gestiona la cotización. |
 
-### 3. Características Técnicas (10 campos)
+### Tomador y Asegurado
 
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `PESO` | decimal | 5.5% | Peso en kg |
-| `POTENCIA` | decimal | 5.5% | Potencia en HP |
-| `CILINDRAJE` / `RANGO_CILINDRAJE` | decimal/string | 5.5%/100% | Cilindraje del motor |
-| `TIPO_CAJA` | string | 25.0% | MT=Manual, AT=Automática, TP=Tiptronic |
-| `TONELADAS` | decimal | 5.5% | Capacidad en toneladas |
-| `PASAJEROS` | decimal | 5.5% | Número de pasajeros |
-| `CAP_CARGA` | decimal | 5.5% | Capacidad de carga en kg |
-| `VEH_REPOTENCIADO` | string | 62.1% | Vehículo repotenciado (S/N) |
-| `VEH_NUEVO` | string | 5.5% | Vehículo nuevo (S/N) |
+| Campo | Tipo | Descripción |
+|-------|------|-------------|
+| `DOC_TOMADOR` | string | Documento de identificación del tomador de la cotización. Debe tratarse como identificador. |
+| `DOC_ASEGURADO` | string | Documento de identificación del asegurado. Puede coincidir o diferir del tomador. |
+| `GENERO` | category/string | Género o tipo de persona asociado al tomador/asegurado, según definición de la fuente. |
+| `EDAD` | int | Edad asociada al tomador/asegurado usado en la cotización. |
+| `CREDIT_SCORE` | int | Score crediticio asociado al cliente para evaluación o tarificación. |
 
-### 4. Valores Asegurados (6 campos)
+### Vehículo
 
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `VALOR_ASEGURADO` | decimal | 12.9% | Valor asegurado total |
-| `VALOR_SISTEMA_GAS` | decimal | 12.9% | Valor del sistema de gas |
-| `VALOR_BLINDAJE` | decimal | 12.9% | Valor del blindaje |
-| `VALOR_ACCESORIOS` | decimal | 12.9% | Valor de accesorios |
-| `DISPOSITIVO_DE_PROTECCION` | decimal | 24.0% | Código dispositivo protección (0-4) |
-| `CAPITAL` | string | 12.9% | Capital asegurado |
+| Campo | Tipo | Descripción |
+|-------|------|-------------|
+| `PLACA` | string | Placa del vehículo cotizado. |
+| `COD_FASECOLDA` | string/int | Código Fasecolda del vehículo; identifica referencia técnica/comercial. |
+| `MARCA` | category/string | Marca del vehículo. |
+| `CLASE` | category/string | Clase del vehículo, por ejemplo automóvil, camioneta, campero o motocicleta. |
+| `MODELO` | int | Año modelo del vehículo. |
+| `TIPO` | string | Línea, referencia o versión comercial del vehículo. |
+| `CODIGO_DANE` | string/int | Código DANE geográfico asociado a la cotización, según la regla de negocio de la fuente. |
+| `VALOR_ASEGURADO` | currency/numeric | Valor asegurado del vehículo en pesos. |
+| `ANTIGUEDAD` | int | Antigüedad usada en la cotización. Requiere definición funcional si corresponde al vehículo, cliente u otra regla técnica. |
+| `COMBUS` | category/string | Tipo de combustible del vehículo. |
 
-### 5. Información del Cliente (4 campos)
+### Resultado o Razón de Cotización
 
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `NOMBRE` | string | 5.5% | Nombre del tomador/asegurado |
-| `SEXO` | string | 26.0% | Sexo (F/M/J) |
-| `FECH_NAC_ASEG` | string | 26.0% | Fecha de nacimiento |
-| `ANTI_POLIZA` | decimal | 5.5% | Antigüedad como cliente en años |
+| Campo | Tipo | Descripción |
+|-------|------|-------------|
+| `LIT_RAZON` | string/category | Razón literal asociada al resultado, restricción, rechazo o condición de la cotización. |
 
-### 6. Geográfico (3 campos)
+### Primas Cotizadas
 
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `POBLACION` | decimal | 5.5% | Código DANE población |
-| `ORIGENPLACA` | decimal | 5.5% | Origen de placa |
-| `CODPOST` | object | 5.9% | Código postal |
+| Campo | Tipo | Descripción |
+|-------|------|-------------|
+| `PRIMA_COTIZADA` | currency/numeric | Prima anual cotizada en pesos para el plan Autos Esencial. |
+| `PRIMA_COTIZADA_2` | currency/numeric | Prima anual cotizada en pesos para el plan Autos Esencial + Totales. |
+| `PRIMA_COTIZADA_3` | currency/numeric | Prima anual cotizada en pesos para el plan Autos Plus. |
+| `PRIMA_COTIZADA_4` | currency/numeric | Prima anual cotizada en pesos para el plan Auto Llave en Mano. |
 
-### 7. Historial y DPNR (10 campos)
+### Reglas de Tipado Recomendadas
 
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `ASEG_PREV_OTRA_CIA` | string | 5.5% | Asegurado antes en otra CIA (S/N) |
-| `CONTINUIDAD` | string | 5.6% | Continuidad de póliza (S/N) |
-| `CIA_ORIGEN` / `POLIZA_ORIGEN` / `PROTOCOLO_ORIGEN` | decimal | 5.5% | Datos de origen |
-| `ANOS_SIN_SINIESTROS` | decimal | 5.5% | Años sin siniestros |
-| `NO_SINIESTROS_VIG_ANO_ANTERIOR` / `_2_ANOS` / `_3_ANOS` | object | 0.5% | Historial siniestros |
-| `DPNR_BONUSMALUS` | decimal | 12.9% | Porcentaje bonus-malus (0-50%) |
-| `CERTIFICADO_DPNR` | string | 21.3% | Tiene certificado DPNR (S/N) |
-| `NIVEL_DPNR` | decimal | 5.5% | Nivel de DPNR (0-50) |
+| Grupo | Variables | Recomendación |
+|-------|-----------|---------------|
+| Identificadores | `NRO_OPERACION`, `POLIZA`, `AGENTE`, `DOC_TOMADOR`, `DOC_ASEGURADO`, `PLACA`, `COD_FASECOLDA`, `CODIGO_DANE` | Cargar como texto cuando se requiera preservar formato, ceros a la izquierda o evitar notación científica. |
+| Códigos categóricos | `PRODUCTO`, `SUCURSAL`, `CANAL`, `GENERO`, `MARCA`, `CLASE`, `TIPO`, `COMBUS` | Cargar como categoría/string según necesidad analítica. |
+| Montos | `VALOR_ASEGURADO`, `PRIMA_COTIZADA`, `PRIMA_COTIZADA_2`, `PRIMA_COTIZADA_3`, `PRIMA_COTIZADA_4` | Cargar como numérico/currency en pesos. |
+| Numéricos | `EDAD`, `MODELO`, `ANTIGUEDAD`, `CREDIT_SCORE` | Cargar como entero, validando el significado funcional de dominios especiales. |
 
-### 8. Estructura Comercial (7 campos)
+### Pendientes de Definición Funcional
 
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `DC` | int | 0% | Dirección Comercial |
-| `UC` | string | 0% | Unidad Comercial |
-| `SUCURSAL` | int | 0% | Código de sucursal |
-| `AGENTE` / `agente_old` | int | 0% | Códigos de agente (actual/anterior) |
-| `CANAL` | string | 0% | Canal (R=Resto, D=Directo, C=Corredor) |
-| `SUBCANAL` | decimal | 100.0% | Subcanal |
-
-### 9. Fechas (10 campos)
-
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `FALTA` / `FALTA1` | string | 5.1% | Fechas de alta |
-| `FEFECTO` | string | 5.1% | Fecha de efecto |
-| `FTERM` | string | 5.1% | Fecha de término |
-| `FCART` | string | 5.1% | Fecha de cartera |
-| `FANUL` / `FIANUL` | string | 35.2% | Fechas de anulación |
-| `FVTO_AC` | string | 5.1% | Fecha vencimiento actual |
-| `motanul` | string | 35.2% | Motivo de anulación |
-
-### 10. Primas - Emisión Cartera (5 campos)
-
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `PRIANUALAC` | string | 12.9% | Prima anual actual cartera |
-| `EMISIONCART` / `EMISIONCARTAA` | decimal | 40.1% | Emisión cartera (actual/año anterior) |
-| `PRIMAN_CAR` | decimal | 12.9% | Prima neta cartera |
-
-### 11. Primas - Nuevos y Renovaciones (10 campos)
-
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `PREMINEM` / `PREMINET` | decimal | 40.1% | Prima emisión/neta mes |
-| `EMISIONNP` / `EMISIONNPAA` | decimal | 40.1% | Emisión NP (actual/año anterior) |
-| `PREMINEA` | decimal | 40.1% | Prima emisión acumulada |
-| `PREMINET_REN` | decimal | 0% | Prima neta renovaciones |
-| `PRIMAN_NP` / `PRIMAN_REN` | decimal | 12.4% | Prima neta NP/renovaciones |
-| `PREMINEM_NP` | int | 0% | Prima emisión NP mes |
-
-### 12. Primas - Anuales (9 campos)
-
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `PRANUBRU` / `PRANUBRA` | decimal | 40.1% | Prima anual bruta (actual/año anterior) |
-| `PRANUNET` / `PRANUNEA` | decimal | 40.1% | Prima anual neta (actual/acumulada) |
-| `PRIANUALAA` | string | 12.9% | Prima anual año anterior |
-| `PRIMAN` / `PRIMAS_46` / `PRIMAB` / `BRUTCOAS_47` | string | 12.9% | Diversas primas |
-
-### 13. Comisiones y Descuentos (13 campos)
-
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `COMNETAC` / `COMNETAA` | decimal | 40.1% | Comisión neta (actual/año anterior) |
-| `PORC_RETRIBUCION` | decimal | 7.0% | % retribución |
-| `COMESP` / `COMISION_ESP` | object/decimal | 26.8%/12.9% | Comisión especial |
-| `DESCUENTO_COMERCIAL` / `PCT_DTO_COMERCIAL` | decimal | 12.9% | Descuento comercial |
-| `PCT_CLIENTE_AP` / `PCT_DTO_VENTA_CRUZADA` / `PCT_DTO_TRASPASO` | string/decimal | 12.9% | Otros descuentos |
-| `BONUS_GLOB` / `DESC_FLOTA` | decimal | 55.2% | Bonus y descuento flota |
-
-### 14. Siniestros - Métricas (15 campos)
-
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `SINIESTRALIDAD` / `SINSINGRA` | string | 98.2% | Siniestralidad (total/sin gravamen) |
-| `EXCESOGRA` / `EXCESOOCU` / `EXCESOIBNR` | string | 98.2% | Excesos |
-| `NSINOCU` / `SINOCU` | decimal/string | 98.2% | Siniestros ocurridos |
-| `NSINSINOCU` / `SINSINOCU` | decimal | 98.2% | Sin siniestros ocurridos |
-| `NSINIBNR` / `SINIBNR` / `SINSINIBNR` | decimal/string | 98.2% | Siniestros IBNR |
-| `NSINGRA` | decimal | 98.2% | Número siniestros con gravamen |
-| `NSINPROT` | int | 0% | Número siniestros en protocolo |
-
-### 15. Reservas y Pagos (20 campos)
-
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `RESERVAANUAL` / `RESERVAACTUAL` / `RESURESE` | string | 98.2% | Reservas |
-| `PREVENTIVO` | decimal | 98.2% | Preventivo |
-| `PAGOS` / `PAGOACUM` / `PAGOAC` | string/decimal | 98.2% | Pagos |
-| `RECOBROS` / `RECOACUM` | string | 98.2% | Recobros |
-| `COSTEAC` / `COSTEAA` | string/decimal | 98.2% | Costes |
-| `IMPRECLA` | decimal | 98.2% | Importe reclamado |
-| `PENDIENTE` | decimal | 40.1% | Pendiente |
-| `RESVSIBNR` / `RESVSOCUR` / `RESERAC` / `RESVSEGAC` / `RESVSEGAA` / `RESVSRESURESE` | decimal | 98.2% | Reservas técnicas |
-| `STCERAC` / `STROSAC` / `STROSPDTAA` / `ABICERAC` | decimal | 98.2% | Estados |
-
-### 16. Coaseguro y Reaseguro (9 campos)
-
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `ICOAS` | string | 5.9% | Indicador coaseguro (N/C/A) |
-| `CIACOA_A` | decimal | 100.0% | Compañía coaseguradora A |
-| `PCT_COASEGURO_CEDIDO` / `PCT_COASEGURO` | string | 5.5% | Porcentajes coaseguro |
-| `PACRAS` | string | 61.8% | Pago fraccionado (I/Q/M) |
-| `PRIMA_RETROCEDIDA` / `PRIMA_COSTE_TRASPASO` / `PRIMA_COSTE_VENTA_CRUZADA` / `PRIMA_COSTE_CAP` | decimal | 0.2% | Primas reaseguro |
-
-### 17. Pólizas Relacionadas (11 campos)
-
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `POLIZAR` / `APLICAR` | decimal | 5.5% | Póliza renovación |
-| `POLIZAN` / `APLICAN` | decimal | 5.5% | Póliza nueva |
-| `POLIZAO` / `APLICAO` | decimal | 5.5% | Póliza origen |
-| `POLIZAF` / `APLICAF` | decimal | 5.5% | Póliza final |
-| `POLIZA31` / `APLICA31` | decimal | 5.5%/12.9% | Póliza código 31 |
-
-### 18. Indicadores de Negocio (21 campos)
-
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `IND_NP` / `IND_REN` / `IND_DIF` | int/decimal | 0%/12.4% | Indicadores NP/renovación/diferencia |
-| `POLIZAS_45` / `polizas_75` / `POLIZAS_REN` / `POLIZASNP` | decimal/int | 12.9%/14.2%/12.4%/12.9% | Contadores pólizas |
-| `PRIMASNP` | int | 0% | Primas nuevo negocio |
-| `ANUL_ANT_81` / `CARTE_AN_68/69/87/88` | decimal | 12.9% | Anulaciones y cartera |
-| `NUEPR_AN_77/82/83/84/85` / `NUEPR_NR_89` / `NUEPR_RE_90` / `NUEPR_AA_79` | decimal | 12.9% | Nuevos productos |
-| `POLANUL_NP` / `POLANUL_CAR` | decimal | 12.9% | Pólizas anuladas |
-| `o_gar` / `o_car` / `o_rec` / `o_sin` | decimal/int | 12.4%/0% | Operaciones |
-
-### 19. Forma de Pago (3 campos)
-
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `FP` | decimal | 5.5% | Forma pago (1=Anual, 4=Trimestral, 6=Semestral) |
-| `CLCOBRO` | object | 100.0% | Clase cobro |
-| `MONEDA` | string | 5.5% | Moneda (COP) |
-
-### 20. Flota, Proyectos y Concesionarios (6 campos)
-
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `FLOTA` | string | 5.1% | Indicador flota (N/D/M) |
-| `NUM_PROYECTO` / `LINEA_CONTRATO` | decimal/object | 5.5%/92.9% | Proyecto/línea contrato |
-| `NIT_CONCESIONARIO` / `NOMBRE_CONCESIONARIO` | decimal/string | 5.5%/100.0% | Datos concesionario |
-| `TALLERREPARACION` | decimal | 99.9% | Código taller |
-
-### 21. Bancario y Financiero (4 campos)
-
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `DST_BANCO` / `DST_OFICINA_BANC` | decimal | 5.5% | Datos bancarios |
-| `NIF` / `NIF_TIPO` | object/string | 55.5%/63.0% | NIF |
-| `FECSALDO2` | string | 13.7% | Fecha saldo |
-
-### 22. Segmentación (7 campos)
-
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `SUBPRODUCTO` / `SEGMEN` / `PAQUETE_TREN` / `MODALIDAD` | decimal | 5.1% | Segmentación producto |
-| `COD_TARIFA` / `COLABORADOR` / `SERVICIO_SOAT` | decimal | 5.5%/12.9%/100.0% | Códigos técnicos |
-
-### 23. Beneficiario Oneroso (3 campos)
-
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `IND_BENEFONEROSO` | string | 100.0% | Indicador (S/N) |
-| `NUMIDENTIF_BENEFONEROSO` / `TIPOIDENTIF_BENEFONEROSO` | decimal/string | 5.5%/49.5% | Datos beneficiario |
-
-### 24. Tipo Negocio y Sponsor (6 campos)
-
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `TIPO_NEGOCIO` / `TIP_NEG` | decimal/string | 55.2% | Tipo negocio |
-| `SPONSOR` | decimal | 55.2% | Código sponsor |
-| `REP_PARTIC_UTILID` / `REP_POLIZA_FINACI` | string | 55.2% | Repartos (S/N) |
-
-### 25. Credit Score (6 campos)
-
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `CREDIT_SCORE` / `CREDIT_SCORE_ANTERIOR` / `CREDIT_SCORE_ACTUAL` | decimal | 55.2% | Scores |
-| `FECHA_CONS` | string | 55.6% | Fecha consulta |
-| `COD_RAZON` / `LIT_RAZON` | decimal/string | 55.2%/57.4% | Razón score |
-
-### 26. Cotización (7 campos - Mayormente Vacíos)
-
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `PRIMA_MEDIA_COT` / `PRIMA_RIESGO` / `TECH_PRICE` | decimal | 55.2% | Primas cotización |
-| `NRO_RIESGOS_COT` / `AJUSTE_TECNICO` / `AJUSTE_COMERCIAL` / `PORC_COMI_COT` | decimal | 55.2% | Datos cotización |
-
-### 27. Pólizas por Mes (9 campos)
-
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `POLIZA_01` a `POLIZA_09` | decimal | 55.2% | Indicadores mensuales |
-
-### 28. Exposición y Periodos (4 campos)
-
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `PRIMA_DEVENGADA_12M` / `TOTAL_EXPUESTO_12M` | object/string | 82.2%/56.3% | Devengamiento 12M |
-| `SUMA_ASEG_EXPO` / `FRPOLEXP` | int/string | 0%/12.9% | Exposición |
-| `prperiod` / `CMPERIOD` | decimal | 40.1% | Prima/comisión periodo |
-
-### 29. Campos Técnicos y Control (11 campos)
-
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `IND_CUENTA` / `NOTA_COBERTURA` / `FECHA_INICOB` / `FECHA_FINCOB` | decimal | 100.0% | Campos sin uso |
-| `PML` / `CAPTOTAL` / `CONCURSO` | decimal/string | 5.5% | Campos técnicos |
-| `ENTORNO` / `DISPOSITIVO` / `NO_PAPELERIA` | string | 100.0%/99.9%/100.0% | Datos operativos |
-| `CODIGO_CIUU` / `CIUDAD_TOMADOR` / `COMPANIA` / `BUSINESS_FLAG_FLEET` | decimal | 100.0%/55.2% | Campos sin uso |
-
+- Confirmar el significado operativo de `POLIZA` cuando no existe póliza emitida.
+- Confirmar el dominio de `GENERO`, especialmente códigos no estándar.
+- Confirmar si `ANTIGUEDAD` corresponde a antigüedad del vehículo, del cliente
+  o a otra regla técnica de cotización.
+- Confirmar si `CODIGO_DANE` corresponde a ciudad de residencia, circulación,
+  expedición u otra ubicación usada por tarifa.
+- Confirmar el significado de valores especiales o por defecto en
+  `CREDIT_SCORE`.
 
 ---
 
-### 🗂️ andemos_vvn_2024_oriente
+<a id="andemos"></a>
+### 🗂️ ANDEMOS
 
 | Atributo | Detalle |
 |----------|---------|
-| **Fuente** | REPORTE ANDEMOS |
-| **Ruta** | Andemos_VVN_2025_Oriente.xlsx |
-| **Keys** | `MES` |
-| **Tipo** | Tabla resumen - Comparativo de ventas mensual |
+| **Fuente** | ANDEMOS |
+| **Ruta** | tabla_maestra.csv |
+| **Keys** | `departamento`, `periodo`, `marca`, `linea`, `tecnologia` |
+| **Tipo** | Tabla agregada de ventas de vehículos |
 
 **Descripción:**
-Reporte de seguimiento de ventas de vehículos nuevos (VVN) de la zona Oriente, comparando el desempeño mensual entre los años 2024 y 2025. Incluye la variación porcentual para análisis de crecimiento o decrecimiento año contra año.
+Base de ventas de vehículos reportadas por ANDEMOS. Contiene ventas
+agregadas por departamento, periodo, marca, línea y tecnología del vehículo.
 
-**Estadísticas:**
-- Total de registros: 12 (uno por mes)
-- Total de columnas: 4
-- Periodo: Comparativo 2024-2025
-- Granularidad: Mensual
+**Granularidad:**
+Una fila por combinación de departamento, periodo, marca, línea y tecnología.
 
 ## 📖 Diccionario de Datos
 
-### Información Temporal y Ventas
+### Ubicación y Tiempo
 
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `MES` | int | 0% | Número del mes (1=Enero, 2=Febrero, ..., 12=Diciembre) |
-| `2024` | int | 0% | Cantidad de ventas en el mes correspondiente del año 2024 |
-| `2025` | int | 0% | Cantidad de ventas en el mes correspondiente del año 2025 |
-| `Var 24/25` | float | 0% | Variación porcentual entre 2024 y 2025 (valor decimal, ej: 0.248136 = 24.8% de incremento) |
+| Campo | Tipo | Descripción |
+|-------|------|-------------|
+| `departamento` | string/category | Departamento de Colombia donde se vendió el vehículo. |
+| `mes` | string/category | Nombre del mes asociado al registro de ventas. |
+| `anio` | int | Año calendario del registro. |
+| `periodo` | string/int | Periodo de reporte en formato `AAAAMM`, construido a partir de año y mes. |
 
-### Estadísticas Descriptivas
+### Vehículo
 
-**MES:**
-- Rango: 1 a 12
-- Promedio: 6.5 (punto medio del año)
+| Campo | Tipo | Descripción |
+|-------|------|-------------|
+| `marca` | string/category | Marca comercial del vehículo vendido. |
+| `linea` | string/category | Línea, modelo o referencia comercial del vehículo. |
+| `tecnologia` | string/category | Tecnología o tipo de propulsión/combustible del vehículo. |
 
-**Ventas 2024:**
-- Promedio mensual: 1,232 ventas
-- Mínimo: 939 ventas (Enero)
-- Máximo: 1,712 ventas (mes pico)
-- Desviación estándar: 219.4
+### Ventas
 
-**Ventas 2025:**
-- Promedio mensual: 1,627 ventas
-- Mínimo: 1,172 ventas
-- Máximo: 2,130 ventas (mes pico)
-- Desviación estándar: 332.0
+| Campo | Tipo | Descripción |
+|-------|------|-------------|
+| `unidades` | int | Cantidad de matrículas nuevas registradas para la combinación de departamento, periodo, marca, línea y tecnología. |
 
-**Variación 24/25:**
-- Promedio: +32.6% de crecimiento
-- Rango: -0.8% (Febrero) a +62.3% (mes con mayor crecimiento)
-- Mediana: +26.4%
+### Reglas de Tipado Recomendadas
 
-### Datos de Ejemplo (Primeros 5 Meses)
+| Grupo | Variables | Recomendación |
+|-------|-----------|---------------|
+| Dimensiones geográficas | `departamento` | Cargar como texto/categoría y normalizar nombres si se cruza con otras fuentes territoriales. |
+| Dimensiones temporales | `mes`, `anio`, `periodo` | Mantener `periodo` como texto o entero `AAAAMM`; usar `anio` y `mes` para agregaciones calendario. |
+| Dimensiones del vehículo | `marca`, `linea`, `tecnologia` | Cargar como texto/categoría para análisis de participación por marca, línea o tecnología. |
+| Métrica | `unidades` | Cargar como entero; representa conteo de matrículas nuevas registradas. |
 
-| MES | 2024 | 2025 | Var 24/25 |
-|-----|------|------|-----------|
-| 1 (Enero) | 939 | 1,172 | +24.8% |
-| 2 (Febrero) | 1,193 | 1,184 | -0.8% |
-| 3 (Marzo) | 967 | 1,363 | +41.0% |
-| 4 (Abril) | 1,156 | 1,414 | +22.3% |
-| 5 (Mayo) | 1,154 | 1,478 | +28.1% |
+### Pendientes de Definición Funcional
 
+- Confirmar la taxonomía oficial de `tecnologia` para homologarla con otras
+  fuentes internas.
 
 ---
 
-### 🗂️ asegurados
+<a id="raw_2026_poblacion_dane"></a>
+### 🗂️ raw_2026_poblacion_dane
 
 | Atributo | Detalle |
 |----------|---------|
-| **Fuente** | SISTEMA CENTRAL - MAESTRO DE CLIENTES |
-| **Ruta** | ASEGURADOS.csv |
-| **Keys** | `ASEGURADO`, `NIF_ALTER` |
-| **Tipo** | Tabla maestra de clientes/asegurados |
+| **Fuente** | DANE - Proyecciones de población municipal |
+| **Ruta** | raw_2026_poblacion_dane.csv |
+| **Keys** | `MPIO`, `AREA_GEOGRAFICA`, `ANIO` |
+| **Tipo** | Tabla demográfica municipal |
 
 **Descripción:**
-Tabla maestra consolidada de todos los asegurados y clientes de Allianz Colombia. Contiene información completa de identificación, datos personales, demográficos, geográficos, financieros, de contacto, clasificación de clientes, consentimientos y preferencias. Base fundamental para análisis de clientes, segmentación, marketing y cumplimiento normativo.
+Fuente de población municipal proyectada para 2026. Contiene población por
+municipio, sexo, edad simple y área geográfica. Se usa como denominador
+territorial para construir grupos poblacionales y tasas frente a cotizaciones,
+clientes y parque automotor.
 
-**Estadísticas:**
-- Total de registros: 4,864,328
-- Total de columnas: 46
-- Periodo: Hasta 31/01/2026
-- Memoria: 7.6 GB
+**Granularidad:**
+Una fila por municipio y área geográfica para el año 2026.
 
 ## 📖 Diccionario de Datos
 
-### 1. Identificación (6 campos)
+### Ubicación y Área
 
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `ASEGURADO` | int | 0% | Código único del asegurado/cliente (key primaria, 4.8M valores únicos) |
-| `NIF_ASEGURADO` | object | 97.9% | Número de Identificación Fiscal (NIF) - Alta tasa de nulos |
-| `NIF_TIPO_ASEGURADO` | string | 97.9% | Tipo de NIF (N = Nacional) |
-| `NIF_ALTER` | object | 2.0% | Número de identificación alternativo (4.6M valores únicos) |
-| `TIPODO_ALTER` | string | 2.0% | Tipo de documento alternativo (C=Cédula, B=RUT, I=Cédula extranjería, J=NIT, X, P, S, T, E, L, Q) |
-| `ESTADPI` | string | 0% | Estado DPI (IN=Inactivo, AC=Activo) |
+| Campo | Tipo | Descripción |
+|-------|------|-------------|
+| `DP` | string | Código DANE del departamento. |
+| `DPNOM` | string | Nombre del departamento. |
+| `MPIO` | string | Código DANE municipal de 5 dígitos. |
+| `DPMP` | string | Nombre del municipio. |
+| `AREA_GEOGRAFICA` | category/string | Área geográfica del registro: total municipal, cabecera municipal o centros poblados y rural disperso. |
 
-### 2. Información Personal (7 campos)
+### Tiempo
 
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `NOMBRE` | string | 0.00008% | Nombre completo del asegurado (formato: APELLIDO, NOMBRE) |
-| `SEXO` | string | 1.9% | Género (Varón=62%, Hembra=36%, F, M, *, J) |
-| `FECHNACI` | string | 0.05% | Fecha de nacimiento (formato DD/MM/YYYY, 39,120 valores únicos) |
-| `ECIVIL` | string | 21.9% | Estado civil (Casado, Soltero, Unión de hecho, Separado, Viudo, Divorciado, Separado judicial) |
-| `SITULABORAL` | string | 58.3% | Situación laboral (Empleado=72%, Independiente=16%, Jubilado, Estudiante, Ama de casa, Militar, etc.) |
-| `PROF` | string | 0% | Profesión agrupada (16 categorías desde Agronomía hasta Deportistas) |
-| `PUBLICA_EXPUESTA` | string | 79.7% | Persona públicamente expuesta (N=99%, S=1%) |
+| Campo | Tipo | Descripción |
+|-------|------|-------------|
+| `ANIO` | int | Año de la proyección poblacional. Para esta fuente corresponde a 2026. |
 
-### 3. Información Geográfica (7 campos)
+### Población General
 
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `DOMICILI` | string | 0.2% | Dirección de domicilio (1.8M direcciones únicas) |
-| `CODPOST` | object | 0.2% | Código postal (135 códigos únicos) |
-| `POBLACION` | string | 0.4% | Ciudad de residencia (1,193 ciudades únicas) |
-| `CODPROV` | int | 0% | Código de provincia/departamento (105 códigos) |
-| `CODINE` | float | 2.7% | Código DANE del municipio (1,106 municipios) |
-| `PAISDOM` | string | 0% | País de domicilio (89 países, mayoría Colombia) |
-| `CODPAIS` | string | 0% | Código del país (143 países únicos) |
-| `DOMERR` | string | 12.9% | Error en domicilio (N=71%, E=29%, S=0.2%) |
+| Campo | Tipo | Descripción |
+|-------|------|-------------|
+| `TOTAL` | int | Población total proyectada para el municipio y área geográfica. |
+| `HOMBRES` | int | Población masculina proyectada. |
+| `MUJERES` | int | Población femenina proyectada. |
 
-### 4. Información Financiera (4 campos)
+### Población por Edad y Sexo
 
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `INGRESOS` | object | 0% | Rango de ingresos mensuales (14 rangos: <$1M, $1M-$3M, $3M-$5M, $5M-$10M, $10M-$20M, >$20M, empresas) |
-| `EGRESOS` | object | 0% | Rango de egresos mensuales (30,781 valores únicos con rangos similares) |
-| `ACTIVOS` | float | 0% | Total de activos (promedio: $350M, max: $90 billones) |
-| `PASIVOS` | float | 0% | Total de pasivos (promedio: $149M, max: $35 billones) |
+| Campo | Tipo | Descripción |
+|-------|------|-------------|
+| `H_0` ... `H_100_mas` | int | Población masculina por edad simple. |
+| `M_0` ... `M_100_mas` | int | Población femenina por edad simple. |
+| `T_0` ... `T_100_mas` | int | Población total por edad simple. |
 
-**Distribución de Ingresos:**
-- 97.4% reporta ingresos de $0 o sin información
-- 0.9% menos de $1M
-- 0.3% entre $1M-$3M
-- 0.2% entre $3M-$5M
-- Resto distribuido en rangos superiores
+### Grupos Derivados para Análisis
 
-### 5. Contacto (3 campos)
+| Campo derivado | Variables origen | Descripción |
+|----------------|------------------|-------------|
+| `pob_18_29` | `T_18` a `T_29` | Población objetivo joven-adulta de 18 a 29 años. |
+| `pob_30_40` | `T_30` a `T_40` | Población objetivo de 30 a 40 años. |
+| `pob_41_50` | `T_41` a `T_50` | Población objetivo de 41 a 50 años. |
+| `pob_51_65` | `T_51` a `T_65` | Población objetivo de 51 a 65 años. |
+| `pob_66_mas` | `T_66` a `T_100_mas` | Población objetivo mayor de 65 años. |
 
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `TELEFONO` | object | 37.9% | Teléfono principal (1.6M números únicos) |
-| `TELEFONO3` | object | 76.3% | Teléfono alternativo 3 (837K números únicos) |
-| `EMAIL` | string | 21.5% | Correo electrónico (1.2M emails únicos) |
+### Reglas de Tipado Recomendadas
 
-### 6. Clasificación y Consentimientos (6 campos)
-
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `VIP` | string | 12.9% | Cliente VIP (N=99.2%, S=0.8%, P=0.0001%) |
-| `UGRANCLI` | float | 100.0% | Gran cliente (campo sin uso - 100% nulos) |
-| `GRINTIPO` | int | 0% | Tipo de gran cliente (valor único) |
-| `ROBINSON` | string | 8.1% | Lista Robinson - Opt-out comunicaciones (N=61%, S=39%) |
-| `CLAVECL` | string | 98.1% | Clave de cliente (S=99.9%, M=0.1%) |
-| `CLEXTRAN` | string | 1.3% | Cliente extranjero (N=99.8%, S, R, X, F=0.2%) |
-
-### 7. Tipos de Cliente (7 campos)
-
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `TIPO1` | int | 0% | Tipo de cliente 1 (4 valores únicos) |
-| `TIPO2` | int | 0% | Tipo de cliente 2 (3 valores únicos) |
-| `TIPO3` | int | 0% | Tipo de cliente 3 (1 valor único) |
-| `TIPO4` | int | 0% | Tipo de cliente 4 (3 valores únicos) |
-| `TIPO5` | int | 0% | Tipo de cliente 5 (3 valores únicos) |
-| `TIPO6` | int | 0% | Tipo de cliente 6 (3 valores únicos) |
-| `TIPO7` | int | 0% | Tipo de cliente 7 (3 valores únicos) |
-
-**Nota:** Estos campos requieren documentación adicional del negocio para entender su significado específico.
-
-### 8. Campos Técnicos y Control (5 campos)
-
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `FECHA` | string | 0% | Fecha de corte del dato (31/01/2026) |
-| `CIA` | int | 0% | Código de compañía (3 = Allianz Colombia) |
-| `CNAE` | int | 0% | Código de actividad económica CNAE (2 valores únicos) |
-| `CNOCPP` | int | 0% | Código de ocupación CPP (88 códigos, promedio: 34,740) |
-| `FMODIF` | string | 0.02% | Fecha de última modificación (7,039 fechas únicas) |
-
-### Distribución Demográfica
-
-**Género:**
-- Varón: 62.0% (3,018,760)
-- Mujer: 36.0% (1,750,173)
-- Otros: 2.0%
-
-**Estado Civil (de los declarados):**
-- Casado: 63.0% (2,392,770)
-- Soltero: 34.3% (1,303,917)
-- Unión de hecho: 1.7% (63,930)
-- Otros: 1.0%
-
-**Situación Laboral (de los declarados):**
-- Empleado: 71.8% (1,456,472)
-- Independiente: 15.8% (319,616)
-- Otros: 5.9% (119,544)
-- Jubilado: 2.8% (56,210)
-- Estudiante: 2.2% (44,433)
-
-**Profesiones Top 5:**
-1. Agronomía, Veterinaria y Afines: 27.0%
-2. Sin Profesión: 25.8%
-3. Ciencias de la Salud: 17.2%
-4. Sin Profesión Declarada: 16.1%
-5. Ciencias Económicas/Administrativas: 5.0%
-
-### Calidad de Datos
-
-**Campos con Alta Completitud (>95%):**
-- ASEGURADO, CIA, FECHA: 100%
-- NOMBRE: 99.9999%
-- NIF_ALTER, TIPODO_ALTER: 98%
-- Campos geográficos básicos: >99%
-- Información financiera: 100%
-
-**Campos con Baja Completitud (<50%):**
-- UGRANCLI: 0% (campo sin uso)
-- CLAVECL: 1.9%
-- NIF_ASEGURADO: 2.1%
-- PUBLICA_EXPUESTA: 20.3%
-- TELEFONO3: 23.7%
-
+| Grupo | Variables | Recomendación |
+|-------|-----------|---------------|
+| Identificadores territoriales | `DP`, `MPIO` | Cargar como texto para preservar ceros a la izquierda y facilitar cruces con shapefiles. |
+| Dimensiones | `DPNOM`, `DPMP`, `AREA_GEOGRAFICA` | Cargar como texto/categoría; normalizar tildes para cruces. |
+| Conteos poblacionales | `TOTAL`, `HOMBRES`, `MUJERES`, `H_*`, `M_*`, `T_*` | Cargar como enteros. |
 
 ---
 
-### 🗂️ clientes
+<a id="crecimiento_del_parque_automotor_runt20"></a>
+### 🗂️ CRECIMIENTO_DEL_PARQUE_AUTOMOTOR_RUNT2.0
 
 | Atributo | Detalle |
 |----------|---------|
-| **Fuente** | SISTEMA CENTRAL - MAESTRO DE TOMADORES |
-| **Ruta** | CLIENTES.csv |
-| **Keys** | `TOMADOR`, `NIF_ALTER` |
-| **Tipo** | Tabla maestra de tomadores/clientes |
+| **Fuente** | RUNT 2.0 / Ministerio de Transporte - MinTransporte |
+| **Ruta** | CRECIMIENTO_DEL_PARQUE_AUTOMOTOR_RUNT2.0_20260706.csv |
+| **Recurso** | Parque-automotor |
+| **Keys** | `NOMBRE_DEPARTAMENTO`, `NOMBRE_MUNICIPIO`, `NOMBRE_SERVICIO`, `ESTADO_DEL_VEHICULO`, `NOMBRE_DE_LA_CLASE`, `FECHA DE REGISTRO`, `MES DE PUBLICACION`, `AÑO DE PUBLICACIÓN` |
+| **Tipo** | Tabla agregada del parque automotor matriculado |
+| **Cobertura geográfica** | Nacional |
+| **Frecuencia de actualización** | Mensual |
+| **Licencia** | Creative Commons Attribution Share Alike 4.0 International |
+| **Enlace de la fuente** | https://www.runt.gov.co/ |
 
 **Descripción:**
-Tabla maestra consolidada de todos los tomadores de pólizas de Allianz Colombia. Es similar a ASEGURADOS pero enfocada en quienes contratan las pólizas. Contiene información exhaustiva de identificación, datos personales y demográficos, geográficos, financieros, contacto, clasificación, consentimientos, estados de validación y trazabilidad completa. Base fundamental para gestión de relaciones con clientes, cumplimiento normativo y calidad de datos.
+Conjunto de datos del parque automotor de vehículos matriculados en RUNT 2.0 a
+nivel nacional. Incluye vehículos en estado activo e inconsistente, clase del
+vehículo, servicio, departamento y municipio donde se registró el vehículo.
 
-**Estadísticas:**
-- Total de registros: 1,281,069
-- Total de columnas: 92
-- Periodo: Hasta 31/01/2026
-- Memoria: 4.0 GB
+**Entidad responsable:**
+Ministerio de Transporte - MinTransporte, Bogotá D.C. Dataset propietario de
+RUNT 2.0, sector Transporte.
+
+**Actualización:**
+- Fecha de creación: 18 de junio de 2024.
+- Última actualización de datos: 3 de junio de 2026.
+- Última actualización de metadatos: 3 de junio de 2026.
+- Fecha de actualización publicada: 3 de junio de 2026.
+
+**Granularidad:**
+Una fila por combinación de ubicación, servicio, estado, clase de vehículo,
+año de registro y periodo de publicación.
 
 ## 📖 Diccionario de Datos
 
-### 1. Identificación (6 campos)
+### Ubicación
 
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `TOMADOR` | int | 0% | Código único del tomador (key primaria, 1.2M valores únicos) |
-| `NIF` | object | 93.5% | Número de Identificación Fiscal (NIF) - Alta tasa de nulos |
-| `NIF_TIPO` | string | 93.5% | Tipo de NIF (N = Nacional) |
-| `NIF_ALTER` | object | 6.3% | Número de identificación alternativo (1.2M valores únicos) |
-| `TIPODO_ALTER` | string | 6.3% | Tipo de documento alternativo (C=Cédula 99%, X, P, B, J, T, I, L, E, S, Q) |
-| `ESTADPI` | string | 0% | Estado DPI (IN=Inactivo 71%, AC=Activo 29%) |
+| Campo | Campo API | Tipo | Descripción |
+|-------|-----------|------|-------------|
+| `NOMBRE_DEPARTAMENTO` | `nombre_departamento` | string | Nombre del departamento donde se registró el vehículo. |
+| `NOMBRE_MUNICIPIO` | `nombre_municipio` | string | Nombre del municipio donde se registró el vehículo. |
 
-### 2. Información Personal (11 campos)
+### Características del Vehículo
 
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `NOMBRE` | string | 0.001% | Nombre completo formateado (formato: APELLIDO, NOMBRE - 1.2M valores únicos) |
-| `NOMCLI` | string | 49.2% | Nombre del cliente (147K valores únicos) |
-| `APELLIDO1` | string | 0% | Primer apellido (466K valores únicos) |
-| `APELLIDO2` | string | 0% | Segundo apellido (37K valores únicos) |
-| `SEXO` | string | 0% | Género (Varón=54.7%, Hembra=38.9%, M, F, 0, *) |
-| `FECHNACI` | string | 0% | Fecha de nacimiento (formato DD/MM/YYYY, 35,816 fechas únicas) |
-| `ECIVIL` | string | 0% | Estado civil (Casado 59.9%, Soltero 33.2%, Unión de hecho, Viudo, Separado, Divorciado) |
-| `NROHIJOS` | int | 0% | Número de hijos (0-11+) |
-| `IDIOMA` | string | 0.002% | Idioma (Español 63.9%, CO 36.1%, Catalán, Inglés) |
-| `PROF` | string | 0% | Profesión agrupada (16 categorías) |
-| `SITULABORAL` | string | 0% | Situación laboral (Empleado 62.5%, Independiente 26%, Jubilado 4.6%, etc.) |
+| Campo | Campo API | Tipo | Descripción |
+|-------|-----------|------|-------------|
+| `NOMBRE_SERVICIO` | `nombre_servicio` | string/category | Servicio al que pertenece el vehículo, por ejemplo público, particular, oficial, otro o no registra. |
+| `ESTADO_DEL_VEHICULO` | `estado_del_vehiculo` | string/category | Estado del vehículo en RUNT 2.0. El conjunto contempla vehículos activos e inconsistentes. |
+| `NOMBRE_DE_LA_CLASE` | `nombre_de_la_clase` | string/category | Clase del vehículo, por ejemplo automóvil, moto, camión, bus, buseta, campero o camioneta. |
 
-### 3. Información Geográfica (11 campos)
+### Tiempo y Publicación
 
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `DOMICILI` | string | 0% | Dirección completa de domicilio (1.2M direcciones únicas) |
-| `NOMVIA` | string | 0% | Nombre de la vía (formato abreviado, 1.0M valores únicos) |
-| `CODPOST` | object | 0% | Código postal (108 códigos únicos) |
-| `POBLACION` | string | 0% | Ciudad de residencia (1,074 ciudades únicas) |
-| `CODPROV` | int | 0% | Código de provincia/departamento (88 códigos) |
-| `CODINE` | float | 0.4% | Código DANE del municipio (1,088 municipios) |
-| `CODINEUP` | int | 0% | Código DANE actualizado (1,038 códigos únicos) |
-| `CODINESC` | int | 0% | Código DANE sucursal (97 códigos únicos) |
-| `CLOCAINE` | int | 0% | Código local DANE (938 códigos únicos) |
-| `CODPAIS` | string | 0% | Código del país (142 países únicos) |
-| `PAISDOM` | string | 0% | País de domicilio (79 países, mayoría Colombia) |
-| `DOMERR` | string | 0% | Error en domicilio (N=60.6%, E=37.2%, S=0.03%) |
-| `TIPOMO` | string | 0% | Tipo de domicilio (D-Residencia 91.9%, B-Comercial 5.4%, C-Oficina 3.1%, A, O, E) |
+| Campo | Campo API | Tipo | Descripción |
+|-------|-----------|------|-------------|
+| `FECHA DE REGISTRO` | `fecha_de_registro` | int | Año de registro del vehículo. |
+| `MES DE PUBLICACION` | `mes_de_publicacion` | string/category | Mes en el que se publican los datos. Este campo es informativo. |
+| `AÑO DE PUBLICACIÓN` | `a_o_de_publicacion` | int | Año en el que se publican los datos. Este campo es informativo. |
 
-### 4. Información Financiera (4 campos)
+### Métrica
 
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `INGRESOS` | string | 0% | Rango de ingresos mensuales (13 rangos de $0 a >$20B) |
-| `EGRESOS` | string | 0% | Rango de egresos mensuales (32,701 valores únicos) |
-| `ACTIVOS` | float | 0% | Total de activos (114K valores únicos) |
-| `PASIVOS` | float | 0% | Total de pasivos (95K valores únicos) |
+| Campo | Campo API | Tipo | Descripción |
+|-------|-----------|------|-------------|
+| `CANTIDAD` | `cantidad` | int | Cantidad de vehículos registrados por año para la combinación de dimensiones del registro. |
 
-**Distribución de Ingresos:**
-- 93.7% reporta ingresos de $0 o sin información
-- 3.4% menos de $1M
-- 1.1% entre $1M-$3M
-- 0.8% entre $3M-$5M
-- 0.4% rango empresarial (<$100M)
-- Resto distribuido en rangos superiores
+### Reglas de Tipado Recomendadas
 
-### 5. Información de Contacto (9 campos)
+| Grupo | Variables | Recomendación |
+|-------|-----------|---------------|
+| Dimensiones geográficas | `NOMBRE_DEPARTAMENTO`, `NOMBRE_MUNICIPIO` | Cargar como texto/categoría; normalizar tildes y nombres si se cruza con otras fuentes territoriales. |
+| Dimensiones del vehículo | `NOMBRE_SERVICIO`, `ESTADO_DEL_VEHICULO`, `NOMBRE_DE_LA_CLASE` | Cargar como categoría/string para análisis por servicio, estado y clase. |
+| Dimensiones temporales | `FECHA DE REGISTRO`, `MES DE PUBLICACION`, `AÑO DE PUBLICACIÓN` | Mantener `FECHA DE REGISTRO` y `AÑO DE PUBLICACIÓN` como enteros; tratar `MES DE PUBLICACION` como categoría ordenable. |
+| Métrica | `CANTIDAD` | Cargar como entero; representa cantidad de vehículos registrados. |
 
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `TELEFONO` | object | 0% | Teléfono principal (1.2M números únicos) |
-| `TELEFONO2` | object | 0% | Teléfono secundario (430K números únicos) |
-| `TELEFONO3` | object | 0% | Teléfono terciario (691K números únicos) |
-| `EMAIL` | string | 18.5% | Correo electrónico (907K emails únicos) |
-| `EMAILC` | string | 0% | Estado del email (A-Activo 69.2%, N-Pendiente 25%, I-No deseado 5.7%, E-Erróneo 0.003%) |
-| `ESTADO_TELEFONO` | string | 0% | Estado validación tel. principal (N=67%, A=33%, I, E) |
-| `ESTADO_TELEFONO2` | string | 0% | Estado validación tel. secundario (N=58.5%, A=41.5%, I, E) |
-| `ESTADO_ECLIENTE` | string | 0% | Estado eCliente (Activo 90.2%, Caducada 9.7%, Baja 0.1%, En Vigor 0.09%) |
-| `CLIENTE_DIGITAL` | string | 0% | Cliente digital (S/N) |
+### Pendientes de Definición Funcional
 
-### 6. Clasificación de Clientes (17 campos)
-
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `VIP` | string | 0% | Cliente VIP (N=98.5%, S=1.5%, P=0.0003%) |
-| `NUMHOL` | int | 0% | Número holding (1 valor único) |
-| `UGRANCLI` | float | 100.0% | Gran cliente (campo sin uso - 100% nulos) |
-| `GRINTIPO` | int | 0% | Tipo gran cliente (1 valor único) |
-| `CLAVECL` | string | 0% | Clave cliente (S=99.99%, M=0.01%) |
-| `CLEXTRAN` | string | 0.01% | Cliente extranjero (N=99.6%, S, R, F, X=0.4%) |
-| `TIPO1` a `TIPO8` | int/string | 0% | Clasificación de cliente (8 dimensiones con 1-4 valores cada una) |
-| `TIPO_EMPRESA` | string | 0% | Tipo empresa (P=Persona 77.7%, 0=19.1%, E=Empresa 2.7%, N, M) |
-| `NVRIESGO` | string | 0% | Nivel de riesgo (M=Medio 65.1%, B=Bajo 33.6%, A=Alto 1.1%) |
-| `MEDIADOR_REFERENCIA` | int | 0% | Código mediador de referencia (6,681 mediadores) |
-
-### 7. Consentimientos y Preferencias (7 campos)
-
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `ROBINSON` | string | 0% | Lista Robinson (S=74.3% Opt-out, N=25.7%) |
-| `CONFCOMELE` | string | 0% | Consentimiento comercial electrónico (S=92.1%, N=7.9%) |
-| `CONSEN_PERFILADO` | string | 0% | Consentimiento perfilado (S=53.7%, N=46.3%) |
-| `CESION_INTRAGRUPO` | string | 0% | Cesión intragrupo (N=99.97%, S=0.03%) |
-| `OPT_OUT` | string | 0% | Opt-out general (N=100% - 1 valor único) |
-| `AFIANZADO` | object | 0% | Cliente afianzado (N=49.5%, 0=38%, S=7.5%, 0.0=5.5%) |
-| `FIDECOMITENTE` | object | 0% | Fidecomitente (N=51.1%, 0=38%, 0.0=5.5%, S=3%) |
-
-**Observación importante:** 74.3% de clientes están en Lista Robinson (no desean comunicaciones comerciales)
-
-### 8. Campos de Actividad Económica (3 campos)
-
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `CNAE` | int | 0% | Código CNAE actividad económica (2 valores únicos) |
-| `CIIU` | int | 0% | Código CIIU actividad económica (511 códigos únicos) |
-| `IMPSELO` | string | 0% | Impuesto sello (N=100% - sin impuesto) |
-
-### 9. Usuarios y Control (4 campos)
-
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `USERMODI` | string | 0% | Usuario que modificó (13,436 usuarios únicos) |
-| `USUROBI` | string | 0% | Usuario Robinson (162 usuarios únicos) |
-| `USER_CONFORMIDAD` | string | 0% | Usuario conformidad (10,820 usuarios) |
-| `USER_MODIFICA_MAIL` | string | 0% | Usuario modifica mail (14,610 usuarios) |
-
-### 10. Fechas y Trazabilidad (14 campos)
-
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `FECHA` | string | 0% | Fecha de corte (31/01/2026) |
-| `FECHNACI` | string | 0% | Fecha de nacimiento |
-| `FECHGRAB` | string | 0.0002% | Fecha de grabación (8,073 fechas únicas) |
-| `FMODIF` | string | 0.02% | Fecha última modificación (6,709 fechas) |
-| `FECSALDO2` | string | 0% | Fecha de saldo (12,510 fechas) |
-| `FECHROBI` | string | 0% | Fecha Robinson (899 fechas) |
-| `FECHVENCI` | string | 0% | Fecha vencimiento (11,841 fechas) |
-| `FECHADPI` | string | 100.0% | Fecha DPI (campo sin uso - 100% nulos) |
-| `FECHBAJA` | string | 0% | Fecha de baja (290 fechas) |
-| `FECARNET` | string | 100.0% | Fecha carnet (campo sin uso - 100% nulos) |
-| `FECARNEM` | string | 100.0% | Fecha carnet emisión (campo sin uso - 100% nulos) |
-| `FBAJA_ECLIENTE` | string | 0% | Fecha baja eCliente (131 fechas) |
-| `FALTA_ECLIENTE` | string | 0% | Fecha alta eCliente (3,352 fechas) |
-| `FECHA_CONFORMIDAD` | string | 0% | Fecha conformidad (4,487 fechas) |
-| `FECHA_MODIFICA_MAIL` | string | 0% | Fecha modificación email (4,271 fechas) |
-
-### 11. Campos Técnicos (3 campos)
-
-| Campo | Tipo | Nulos | Descripción |
-|-------|------|-------|-------------|
-| `CIA` | int | 0% | Código de compañía (3 = Allianz Colombia) |
-| `INDICADPI` | int | 0% | Indicador DPI (1 valor único) |
-| `TusAllia2` | int | 100.0% | TusAllianz 2 (campo sin uso - 100% nulos) |
-| `STATUS_FIDELIZACION` | string | 100.0% | Status fidelización (campo sin uso - 100% nulos) |
-
-### Distribución Demográfica
-
-**Género:**
-- Varón: 54.7% (700,759)
-- Mujer: 38.9% (498,121)
-- Otros: 6.4%
-
-**Estado Civil:**
-- Casado: 59.9% (611,034)
-- Soltero: 33.2% (338,872)
-- Unión de hecho: 4.6% (47,329)
-- Otros: 2.3%
-
-**Situación Laboral:**
-- Empleado: 62.5% (719,091)
-- Independiente: 26.0% (298,427)
-- Jubilado: 4.6% (53,286)
-- Otros: 5.0% (57,906)
-- Ama de casa: 1.3% (15,107)
-
-**Profesiones Top 5:**
-1. Sin Profesión: 24.3% (311,195)
-2. Sin Profesión Declarada: 21.4% (274,505)
-3. Ciencias Económicas/Administrativas: 16.0% (204,874)
-4. Profesiones Técnicas: 8.6% (110,294)
-5. Ingeniería/Arquitectura: 7.3% (93,010)
-
-**Nivel de Riesgo:**
-- Medio (M): 65.1% (199,973)
-- Bajo (B): 33.6% (103,145)
-- Alto (A): 1.1% (3,261)
-
-### Calidad de Datos
-
-**Campos con Alta Completitud (>95%):**
-- TOMADOR, CIA, FECHA: 100%
-- NOMBRE, APELLIDO1, APELLIDO2: ~100%
-- Información geográfica: >99%
-- Información financiera: 100%
-- Teléfonos: 100% (aunque algunos valores pueden ser "0" o placeholders)
-
-**Campos con Baja Completitud (<50%):**
-- STATUS_FIDELIZACION, TusAllia2, FECHADPI, FECARNET, FECARNEM, UGRANCLI: 0%
-- NIF: 6.5%
-- NOMCLI: 50.8%
-
-**Estados de Validación de Contactos:**
-- Email Activo Verificado: 69.2%
-- Email Pendiente Verificar: 25.0%
-- Teléfono principal validado: 33.0%
-- Teléfono secundario validado: 41.5%
+- Confirmar si `FECHA DE REGISTRO` debe tratarse estrictamente como año de
+  registro o si puede evolucionar a una fecha completa en futuras versiones.
+- Definir tabla de homologación territorial para cruces con Andemos, cartera y
+  cotizaciones.
+- Definir tabla de homologación de clases de vehículo frente a fuentes internas
+  como cotizaciones y pólizas.
 
 ---
 
+<a id="shapes_geografia"></a>
+### 🗂️ SHAPES_GEOGRAFIA
 
+| Atributo | Detalle |
+|----------|---------|
+| **Fuente** | Marco Geoestadístico Nacional / capas geográficas Colombia |
+| **Ruta** | shapes/ |
+| **Keys** | `MPIO_CCNCT`, `DPTO_CCDGO` |
+| **Tipo** | Capas geográficas para mapas |
 
+**Descripción:**
+Archivos geográficos usados para pintar mapas de Colombia a nivel municipal,
+departamental y nacional. La capa municipal es la base principal para cruzar
+cotizaciones, población DANE, clientes, parque automotor y ventas.
+
+**Archivos requeridos por capa shapefile:**
+`.shp`, `.dbf`, `.shx`, `.prj` y `.CPG`.
+
+## 📖 Diccionario de Datos
+
+### Capa Municipal: MGN_MPIO_POLITICO
+
+| Campo | Tipo | Descripción |
+|-------|------|-------------|
+| `DPTO_CCDGO` | string | Código DANE del departamento. |
+| `MPIO_CCDGO` | string | Código DANE del municipio dentro del departamento. |
+| `MPIO_CCNCT` | string | Código DANE municipal completo de 5 dígitos. Llave principal para cruces municipales. |
+| `MPIO_CNMBR` | string | Nombre del municipio. |
+| `MPIO_CRSLC` | string | Nombre o referencia cartográfica del municipio. |
+| `MPIO_NAREA` | numeric | Área de la geometría municipal según la fuente geográfica. |
+| `MPIO_NANO` | int | Año o versión asociada al registro municipal. |
+| `DPTO_CNMBR` | string | Nombre del departamento. |
+| `SHAPE_AREA` | numeric | Área geométrica de la entidad espacial. |
+| `SHAPE_LEN` | numeric | Longitud o perímetro geométrico de la entidad espacial. |
+| `ORIG_FID` | int | Identificador técnico de origen de la geometría. |
+| `geometry` | geometry | Geometría poligonal del municipio. |
+
+### Capa Departamental: MGN_DPTO_POLITICO
+
+| Campo | Tipo | Descripción |
+|-------|------|-------------|
+| `DPTO_CCDGO` | string | Código DANE del departamento. |
+| `DPTO_CNMBR` | string | Nombre del departamento. |
+| `DPTO_NANO` | int | Año o versión asociada al registro departamental. |
+| `DPTO_CACTO` | string | Campo descriptivo o administrativo de la capa departamental. |
+| `SHAPE_AREA` | numeric | Área geométrica del departamento. |
+| `SHAPE_LEN` | numeric | Longitud o perímetro geométrico del departamento. |
+| `geometry` | geometry | Geometría poligonal del departamento. |
+
+### Reglas de Tipado Recomendadas
+
+| Grupo | Variables | Recomendación |
+|-------|-----------|---------------|
+| Llaves geográficas | `MPIO_CCNCT`, `DPTO_CCDGO`, `MPIO_CCDGO` | Cargar como texto para preservar ceros a la izquierda. |
+| Nombres territoriales | `MPIO_CNMBR`, `DPTO_CNMBR` | Cargar como texto y normalizar tildes si se cruza por nombre. |
+| Geometría | `geometry` | Transformar a CRS WGS84 (`EPSG:4326`) para visualización en Leaflet/Shiny. |
 

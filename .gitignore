@@ -57,6 +57,9 @@ coverage.xml
 profile_default/
 ipython_config.py
 
+# R
+.Rhistory
+
 # pyenv
 .python-version
 

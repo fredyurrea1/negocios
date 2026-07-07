@@ -1,348 +1,313 @@
-# nuevos-negocios-canal-directo
+# Nuevos Negocios Canal Directo
 
-Proyecto de ciencia de datos para aumentar la tasa de conversión del portal web de Allianz Colombia, transformando visitantes en ventas efectivas mediante análisis de datos y aprendizaje automático.
+Proyecto de analitica territorial y priorizacion comercial para el canal directo de autos. El repositorio organiza fuentes internas y externas, documentacion de datos, mapas en Shiny y un modelo de scoring para perfilar clientes u oportunidades de contacto.
 
-## 📋 Descripción
+## Indice rapido
 
-Este proyecto analiza datos del potenciales cliente de seguros de autos y hogar para:
-- Identificar patrones de conversión en el canal directo
-- Optimizar el proceso de ventas online
-- Predecir probabilidad de conversión de leads
-- Mejorar la experiencia del usuario en el portal web
+- [Objetivo](#objetivo)
+- [Estructura del repositorio](#estructura-del-repositorio)
+- [Fuentes de datos activas](#fuentes-de-datos-activas)
+- [Documentacion de datos](#documentacion-de-datos)
+- [Aplicaciones Shiny](#aplicaciones-shiny)
+- [Modelo de clientes](#modelo-de-clientes)
+- [Ejecucion en el PC de Allianz](#ejecucion-en-el-pc-de-allianz)
+- [Notas operativas](#notas-operativas)
 
-## 🗂️ Estructura del Proyecto
+## Objetivo
 
-```
-nuevos-negocios-canal-directo/
-├── src/                        # Código fuente modular
-│   ├── data/                   # Carga y preprocesamiento de datos
-│   ├── features/               # Feature engineering
-│   ├── models/                 # Entrenamiento de modelos
-│   ├── visualization/          # Funciones de visualización
-│   └── utils/                  # Utilidades generales
-│
-├── notebooks/                  # Jupyter notebooks para análisis
-│   ├── motor/                  # Análisis de motor de autos
-│   └── hogar/                  # Análisis de seguros de hogar
-│
-├── data/                       # Datos (no versionados en git)
-│   ├── motor/                  # Datos del motor de autos
-│   └── hogar/                  # Datos de seguros de hogar
-│
-├── docs/                       # Documentación del proyecto
-│   ├── motor/                  # Diccionario y modelo de datos motor
-│   └── hogar/                  # Diccionario y modelo de datos hogar
-│
-├── config/                     # Archivos de configuración
-├── requirements.txt            # Dependencias Python
-├── setup.py                    # Instalación del paquete
-└── CONTRIBUTING.md             # Guía de contribución
-```
+El proyecto busca cruzar informacion comercial, geografica y demografica para responder preguntas como:
 
-## 🚀 Instalación y Configuración
+- Donde se concentran las cotizaciones de autos por municipio, marca y modelo del vehiculo.
+- Como se relacionan las cotizaciones con poblacion objetivo por rangos de edad.
+- Donde estan ubicados los clientes vigentes y como se distribuyen por edad, ingresos, profesion, canal e intermediario.
+- Que oportunidades deben priorizarse para reactivacion o contacto comercial.
 
-### Requisitos Previos
+La meta final es que el proyecto pueda ejecutarse desde el equipo de Allianz, con datos alojados en rutas corporativas como SharePoint o Azure y con mapas disponibles en una carpeta controlada.
 
-- Python 3.8 o superior
-- pip (gestor de paquetes de Python)
-- Git
+## Estructura del repositorio
 
-### 1. Clonar el Repositorio
-
-```bash
-git clone <url-del-repositorio>
-cd nuevos-negocios-canal-directo
-```
-
-### 2. Crear Entorno Virtual (Recomendado)
-
-**Opción A: Con venv (Python estándar)**
-```bash
-# Crear entorno virtual
-python -m venv venv
-
-# Activar entorno virtual
-# En Windows:
-venv\Scripts\activate
-# En Linux/Mac:
-source venv/bin/activate
+```text
+.
+├── docs/
+│   └── motor/
+│       ├── diccionario_de_datos.md
+│       └── modelo_relacional.md
+├── modelo_clientes/
+│   ├── 01_profile.py
+│   ├── 02_build_dataset.py
+│   ├── 03_train_score.py
+│   ├── 04_train_2025_test_2026.py
+│   ├── config.py
+│   ├── run_all.py
+│   ├── seleccion_400_clientes.py
+│   ├── data/
+│   └── outputs/
+├── pruebas/
+│   ├── app.R
+│   └── run_prueba_mapa.R
+├── shiny_app/
+│   ├── app.R
+│   ├── prepare_data.R
+│   ├── run_app.R
+│   ├── test_app.R
+│   ├── data/
+│   └── www/
+├── shapes/
+├── CLIENTESVIGENTES.xlsx
+├── muestra_cotizaciones.csv
+├── raw_2026_poblacion_dane.csv
+├── tabla_maestra.csv
+└── CRECIMIENTO_DEL_PARQUE_AUTOMOTOR_RUNT2.0_20260706.csv
 ```
 
-**Opción B: Con conda**
-```bash
-# Crear entorno con conda
-conda create -n canal-directo python=3.10
-conda activate canal-directo
+Nota: los archivos de datos pueden moverse a SharePoint, Azure u otra ruta corporativa. Si eso ocurre, se deben ajustar las rutas de lectura en las aplicaciones y scripts.
+
+## Fuentes de datos activas
+
+| Fuente | Archivo o ruta actual | Uso principal |
+| --- | --- | --- |
+| `CLIENTESVIGENTES` | `CLIENTESVIGENTES.xlsx` | Base vigente de clientes. Reemplaza fuentes antiguas como clientes, asegurados y autos_122025. |
+| `COTIZACIONES_AUTOS_NEW` | Azure / muestra local `muestra_cotizaciones.csv` | Cotizaciones de autos que entran por canales, agentes y cotizadores online. |
+| `ANDEMOS` | `tabla_maestra.csv` | Ventas o matriculas nuevas por departamento, marca, linea, tecnologia y periodo. |
+| `raw_2026_poblacion_dane` | `raw_2026_poblacion_dane.csv` | Proyeccion DANE 2026 por municipio, genero, area geografica y edad. |
+| `CRECIMIENTO_DEL_PARQUE_AUTOMOTOR_RUNT2.0` | `CRECIMIENTO_DEL_PARQUE_AUTOMOTOR_RUNT2.0_20260706.csv` | Parque automotor nacional registrado en RUNT 2.0. |
+| `SHAPES_GEOGRAFIA` | `shapes/` | Geometrias municipales, departamentales y nacionales para mapas. |
+
+Las fuentes externas se dejan al final del diccionario de datos: DANE, RUNT y shapes geograficos.
+
+## Documentacion de datos
+
+La documentacion principal esta en:
+
+- [Diccionario de datos](docs/motor/diccionario_de_datos.md)
+- [Modelo relacional](docs/motor/modelo_relacional.md)
+
+El diccionario contiene solo definicion de variables y uso funcional. No debe incluir estadisticas descriptivas sobre muestras pequenas, porque las muestras locales no representan necesariamente el archivo completo.
+
+Actualmente el diccionario conserva las fuentes activas y elimina referencias a fuentes que ya no se usan:
+
+- No se usa `THUNICA`.
+- No se usan las tablas antiguas de `asegurados` ni `clientes`.
+- `autos_122025` fue reemplazada por `CLIENTESVIGENTES.xlsx`.
+- La tabla de ventas se documenta como `ANDEMOS`, aunque el archivo local sea `tabla_maestra.csv`.
+
+## Aplicaciones Shiny
+
+### `shiny_app/`
+
+Es la aplicacion territorial principal existente. Su objetivo es visualizar indicadores geograficos del negocio de autos, incluyendo cotizaciones, emisiones, parque automotor, clientes, ventas y oportunidades por municipio, departamento o regional.
+
+Archivos principales:
+
+- `shiny_app/app.R`: interfaz y servidor de la aplicacion.
+- `shiny_app/prepare_data.R`: preparacion de datos territoriales y generacion del RDS.
+- `shiny_app/run_app.R`: lanzador local.
+- `shiny_app/test_app.R`: prueba de carga de la app.
+- `shiny_app/data/territorial_data.rds`: datos preparados que consume la app.
+- `shiny_app/www/styles.css`: estilos visuales.
+
+Comandos utiles en R:
+
+```r
+source("shiny_app/install_dependencies.R")
+source("shiny_app/prepare_data.R")
+shiny::runApp("shiny_app", launch.browser = TRUE)
 ```
 
-### 3. Instalar Dependencias
+Tambien puede ejecutarse desde terminal con Rscript:
 
-```bash
-# Instalar todas las dependencias del proyecto
-pip install -r requirements.txt
-
-# Instalar el paquete src en modo editable (recomendado para desarrollo)
-pip install -e .
+```powershell
+& "C:\Program Files\R\R-4.4.1\bin\Rscript.exe" shiny_app/run_app.R
 ```
 
-### 4. Configurar Acceso a Datos (IMPORTANTE)
+Punto importante: esta app ya existe y usa un RDS preparado. Si se cambian las fuentes o rutas corporativas, primero debe actualizarse `prepare_data.R` y regenerarse `shiny_app/data/territorial_data.rds`.
 
-**El proyecto usa rutas dinámicas para que cualquier persona pueda replicar el análisis sin modificar código.**
+### `pruebas/`
 
-```bash
-# 1. Copiar el archivo de configuración de rutas
-cp .env.example .env
+Carpeta de prototipos para probar rapido las nuevas fuentes antes de incorporarlas a la app principal. Actualmente contiene una prueba de mapa de Colombia con filtros multiples tipo Power BI.
 
-# 2. Editar .env y reemplazar CE03225 con tu código de usuario
-# Ejemplo: Si tu usuario es CE01234, cambia:
-#   DATA_BASE_PATH=C:\Users\CE03225\...
-# por:
-#   DATA_BASE_PATH=C:\Users\CE01234\...
+La prueba permite explorar:
+
+- Cotizaciones por marca y modelo del vehiculo.
+- Agrupacion de modelo `2010 o anteriores` y anos individuales desde 2011 en adelante.
+- Poblacion DANE 2026 por rangos de edad.
+- Clientes vigentes por intermediario, edad, ingresos, profesion y ubicacion geografica.
+
+Rangos de edad usados en los prototipos:
+
+- 18 a 29
+- 30 a 40
+- 41 a 50
+- 51 a 65
+- 66 o mas
+
+Ejecucion:
+
+```r
+setwd("C:/Users/furre/OneDrive/Documentos/nuevos-negocios-canal-directo")
+shiny::runApp("pruebas", launch.browser = TRUE)
 ```
 
-**Nota:** Si SharePoint está sincronizado en la ubicación estándar, el sistema detectará automáticamente tu usuario y no necesitarás crear el archivo `.env`. Sin embargo, se recomienda crearlo para mayor control.
+Para limitar la lectura de `CLIENTESVIGENTES.xlsx` durante pruebas:
 
-### 5. Verificar Instalación
-
-```bash
-# Verificar que las librerías se instalaron correctamente
-python -c "import pandas; import sklearn; import matplotlib; print('✓ Instalación exitosa')"
-
-# Verificar que las rutas de datos funcionan
-python -c "from src.utils.paths import get_motor_input_path; print(f'✓ Rutas configuradas: {get_motor_input_path()}')"
+```r
+Sys.setenv(CLIENTES_SAMPLE_N = 5000)
+shiny::runApp("pruebas", launch.browser = TRUE)
 ```
 
-### 6. Pre-procesar Datos (Recomendado)
+Paquetes R esperados:
 
-**Para archivos grandes, se recomienda pre-procesarlos una vez y usar las versiones optimizadas.**
-
-```bash
-# Pre-procesar un dataset específico
-python scripts/preprocess_data.py --dataset crm_hubspot
-
-# Pre-procesar múltiples datasets
-python scripts/preprocess_data.py --dataset crm_hubspot autos_122025
-
-# Pre-procesar todos los datasets de motor
-python scripts/preprocess_data.py --product motor --all
-
-# Listar datasets disponibles
-python scripts/preprocess_data.py --list
+```r
+install.packages(c(
+  "shiny", "bslib", "sf", "dplyr", "readr", "stringr",
+  "leaflet", "scales", "htmltools", "readxl"
+))
 ```
 
-**Beneficios del pre-procesamiento:**
-- ✅ Reduce el tamaño de archivos (optimización de tipos de datos)
-- ✅ Carga de datos 5-10x más rápida (formato Parquet)
-- ✅ Datos ya limpios y estandarizados
-- ✅ Menos uso de memoria en análisis
+## Modelo de clientes
 
-**¿Qué hace el pre-procesamiento?**
-- Optimiza tipos de datos (int64 → int32, object → category)
-- Elimina columnas innecesarias (configurable)
-- Estandariza fechas, textos e identificadores
-- Elimina duplicados
-- Guarda en formato Parquet comprimido
+La carpeta [modelo_clientes](modelo_clientes/) contiene un pipeline en Python para perfilar clientes y priorizar oportunidades de reactivacion o contacto comercial.
 
-La configuración de limpieza se encuentra en `config/data_schema.yaml` y puede personalizarse.
+### Que modelo estadistico es
 
-## 💻 Uso
+El pipeline implementa un problema de clasificacion binaria supervisada. El objetivo es estimar la probabilidad de que una oportunidad termine en exito comercial, usando historico de oportunidades, caracteristicas del cliente, informacion del vehiculo, fechas, contacto y estado comercial.
 
-### Desde Jupyter Notebooks
+Modelos entrenados:
+
+- Regresion logistica.
+- Random Forest.
+- XGBoost, si la libreria esta instalada.
+
+El modelo campeon se escoge por desempeno en validacion, principalmente usando `pr_auc`. Despues, el score del modelo se combina con reglas de negocio para producir un ranking final de reactivacion.
+
+### Fuente principal
+
+La entrada principal actual es:
+
+```text
+modelo_clientes/BASE2.xlsx
+```
+
+Sin embargo, `modelo_clientes/config.py` todavia contiene una ruta absoluta local:
 
 ```python
-# Importar módulos del proyecto
-from src.data.loader import load_dataset  # Nuevo: carga datos procesados automáticamente
-from src.visualization import plot_distribution
-from src.utils.helpers import print_dataframe_info
-
-# ========== FORMA RECOMENDADA (usa datos procesados si existen) ==========
-# Carga automática de datos procesados (rápido)
-crm = load_dataset('crm_hubspot', product='motor')
-autos = load_dataset('autos_122025', product='motor')
-
-# Si no existen datos procesados, carga los crudos automáticamente
-# y te sugiere ejecutar el pre-procesamiento
-
-# ========== FORMA ALTERNATIVA (datos crudos directamente) ==========
-from src.data.loader import load_data
-from src.utils.paths import get_file_path
-
-ruta_crm = get_file_path("Negocios Autos 2025.xlsx", product="motor")
-crm = load_data(ruta_crm)
-
-# ========== ANÁLISIS ==========
-# Analizar un dataset
-print_dataframe_info(crm, name="CRM HubSpot")
-
-# Crear visualizaciones
-plot_distribution(crm, 'Edad')
+BASE_PATH = Path(r"C:\Users\CE03225\proyectos\modelo_clientes\BASE2.xlsx")
 ```
 
-### Desde Scripts Python
+Antes de correrlo en otro equipo, esa ruta debe ajustarse a una ruta relativa del repositorio o a la ubicacion corporativa definida por Allianz.
 
-```python
-# script.py
-from src.data.loader import load_dataset
-from src.data.preprocessing import preprocess_dataframe
+### Flujo del pipeline
 
-# Cargar datos procesados (recomendado - más rápido)
-df = load_dataset('crm_hubspot', product='motor')
+1. `01_profile.py`
+   - Lee la base.
+   - Limpia nombres de columnas.
+   - Genera un perfil basico de estructura y distribuciones.
+   - Produce `outputs/model_metrics/python_01_perfil_base.xlsx`.
 
-# Si necesitas hacer transformaciones adicionales
-config = {
-    'date_columns': ['FECHA_CREACION'],
-    'categorical_columns': ['ETAPA_NEGOCIO']
-}
-df_transformed, stats = preprocess_dataframe(df, config)
+2. `02_build_dataset.py`
+   - Construye la variable objetivo.
+   - Excluye estados operativos o no cerrados.
+   - Crea variables derivadas de contacto, fechas, compania vigente, poliza, placa y oportunidad.
+   - Guarda `data/processed/python_02_base_modelo.pkl`.
+   - Produce `outputs/model_metrics/python_02_target_oportunidades.xlsx`.
 
-print(f"Memoria reducida: {stats['memory_reduction_pct']:.1f}%")
+3. `03_train_score.py`
+   - Divide los datos por ventanas temporales.
+   - Entrena modelos candidatos.
+   - Evalua ROC AUC, PR AUC, precision y recall en top porcentajes.
+   - Selecciona el modelo campeon.
+   - Genera ranking de oportunidades para call center.
+
+4. `04_train_2025_test_2026.py`
+   - Variante de validacion temporal.
+   - Entrena con 2025 y evalua contra 2026.
+
+5. `seleccion_400_clientes.py`
+   - Script tactico para seleccionar 400 clientes.
+   - Usa reglas de negocio y filtros adicionales.
+   - Tambien contiene rutas absolutas que deben parametrizarse antes de productivizar.
+
+### Variable objetivo
+
+El target se construye a partir del estado de la oportunidad:
+
+- `1`: oportunidades exitosas, por ejemplo `emitido` o `emitido con intermediario`.
+- `0`: oportunidades cerradas sin compra o perdidas.
+- Se excluyen registros en estados intermedios como lead, posible cliente, inspeccion, documentos o pre-emision.
+
+Esto significa que el modelo no predice una venta observada de forma directa en todos los casos, sino una probabilidad de exito segun la definicion operacional disponible en la base.
+
+### Scoring final
+
+El ranking final no es solo la probabilidad estadistica del modelo. El pipeline calcula:
+
+```text
+score_final_reactivacion =
+  score_modelo
+  * factor_urgencia
+  * factor_contactabilidad
+  * factor_valor_negocio
+  * factor_oportunidad
 ```
 
-### Listar Archivos Disponibles
+Esto permite incorporar criterio comercial sobre urgencia, calidad de contacto, valor esperado y tipo de oportunidad.
 
-```python
-from src.utils.paths import get_path_manager
+### Salidas principales
 
-# Ver qué archivos tienes disponibles
-manager = get_path_manager()
-archivos = manager.list_available_files("motor")
+| Salida | Descripcion |
+| --- | --- |
+| `outputs/model_metrics/python_01_perfil_base.xlsx` | Perfil inicial de la base. |
+| `outputs/model_metrics/python_02_target_oportunidades.xlsx` | Resumen de target y oportunidades. |
+| `outputs/model_metrics/python_03_metricas_modelos.xlsx` | Metricas de modelos candidatos y lift. |
+| `outputs/model_metrics/python_champion_model.joblib` | Modelo campeon serializado. |
+| `outputs/callcenter/lista_priorizada_reactivacion_allianz_python.xlsx` | Lista priorizada para gestion comercial. |
 
-print("Archivos Excel:", [f.name for f in archivos['excel']])
-print("Archivos CSV:", [f.name for f in archivos['csv']])
+### Como correr el modelo
+
+Instalar dependencias principales:
+
+```powershell
+python -m pip install pandas numpy scikit-learn openpyxl joblib
 ```
 
-## 🔄 Pipeline de Datos
+Opcional para XGBoost:
 
-El proyecto implementa un pipeline híbrido de procesamiento de datos:
-
-```
-SharePoint Input (datos crudos)
-         ↓
-[scripts/preprocess_data.py]  ← Ejecutar UNA VEZ
-         ↓
-SharePoint Processed (datos optimizados en Parquet)
-         ↓
-[load_dataset()]  ← Usar en notebooks/scripts
-         ↓
-Análisis (carga 5-10x más rápida)
+```powershell
+python -m pip install xgboost
 ```
 
-### Estructura de Carpetas
+Ejecutar flujo completo:
 
-```
-SharePoint/Motor/
-├── Input/              # Datos crudos (Excel, CSV)
-│   ├── Negocios Autos 2025.xlsx
-│   ├── Autos_122025.xlsx
-│   └── THUNICA_AUTOS_COL.csv
-│
-└── Processed/          # Datos procesados (Parquet)
-    ├── Negocios Autos 2025.parquet  ← Optimizado
-    ├── Autos_122025.parquet         ← Optimizado
-    └── THUNICA_AUTOS_COL.parquet    ← Optimizado
+```powershell
+cd modelo_clientes
+python run_all.py
 ```
 
-### Configurar Limpieza de Datos
+Ejecutar pasos individuales:
 
-Personaliza la limpieza en `config/data_schema.yaml`:
-
-```yaml
-motor:
-  crm_hubspot:
-    # Eliminar duplicados
-    drop_duplicates: true
-
-    # Columnas a eliminar (reducir tamaño)
-    columns_to_drop:
-      - COLUMNA_TEMPORAL_1
-      - COLUMNA_INNECESARIA_2
-
-    # Columnas de fecha
-    date_columns:
-      - FECHA_CREACION
-      - FECHA_CIERRE
-
-    # Columnas categóricas (optimiza memoria)
-    categorical_columns:
-      - ETAPA_NEGOCIO
-      - CANAL
+```powershell
+python 01_profile.py
+python 02_build_dataset.py
+python 03_train_score.py
 ```
 
-## 🔧 Configuración
+## Ejecucion en el PC de Allianz
 
-### Configuración de Rutas (Requerido)
+Pasos recomendados para llevar el proyecto a otro equipo:
 
-El proyecto usa un sistema de rutas dinámicas que se adapta automáticamente a cada usuario:
+1. Copiar o clonar el repositorio en una ruta estable del PC.
+2. Definir donde viviran las fuentes: SharePoint, Azure, carpeta local sincronizada o unidad de red.
+3. Mantener la misma estructura de carpetas o actualizar rutas en `config.py`, `prepare_data.R` y `pruebas/app.R`.
+4. Verificar que los shapefiles incluyan todos sus componentes: `.shp`, `.dbf`, `.shx`, `.prj` y `.CPG` cuando exista.
+5. Instalar dependencias de R y Python.
+6. Probar primero `pruebas/` con muestras pequenas.
+7. Regenerar datos preparados de `shiny_app/` cuando las fuentes definitivas esten disponibles.
+8. Ejecutar el pipeline de `modelo_clientes/` y revisar metricas antes de usar listas comerciales.
 
-1. **Opción A: Configuración Manual (Recomendado)**
-   ```bash
-   # Copiar el archivo de ejemplo
-   cp .env.example .env
+## Notas operativas
 
-   # Editar .env y cambiar CE03225 por tu código de usuario
-   ```
-
-2. **Opción B: Detección Automática**
-   Si no creas el archivo `.env`, el sistema detectará automáticamente tu usuario de Windows y construirá las rutas. Esto funciona si tienes SharePoint sincronizado en:
-   ```
-   C:\Users\TU_USUARIO\Allianz\CoE Data Analitica e IA - Squad Nuevos Clientes\
-   ```
-
-### Configuración de Parámetros (Opcional)
-
-```bash
-# Copiar configuración de ejemplo
-cp config/config_example.yaml config/config.yaml
-
-# Editar config.yaml para ajustar parámetros de modelos, visualización, etc.
-```
-
-## 🤝 Contribuir
-
-Lee la [Guía de Contribución](CONTRIBUTING.md) para conocer:
-- Flujo de trabajo con Git y ramas
-- Estándares de código Python
-- Cómo crear Pull Requests
-- Buenas prácticas para notebooks
-
-### Flujo Rápido
-
-```bash
-# Crear una nueva rama para tu trabajo
-git checkout -b feature/nombre-descriptivo
-
-# Hacer cambios y commits
-git add .
-git commit -m "Descripción clara del cambio"
-
-# Subir cambios
-git push -u origin feature/nombre-descriptivo
-
-# Crear Pull Request en GitHub
-```
-
-## 📊 Datasets
-
-El proyecto trabaja con los siguientes datasets (ver `docs/` para detalles):
-
-**Motor de Autos:**
-- `crm_hubspot`: Negocios y leads del CRM (34K registros)
-- `autos_122025`: Pólizas diciembre 2025 (216K registros)
-- `thunica_autos_col`: Tabla única histórica (1.1M registros)
-- `asegurados`: Maestro de asegurados (4.8M registros)
-- `clientes`: Maestro de tomadores (1.2M registros)
-- `andemos_vvn`: Ventas de vehículos nuevos (12 meses)
-
-## 📚 Documentación Adicional
-
-- [Diccionario de Datos - Motor](docs/motor/diccionario_de_datos.md)
-- [Modelo Relacional - Motor](docs/motor/modelo_relacional.md)
-- [Guía de Contribución](CONTRIBUTING.md)
-
-## 👥 Equipo
-
-Equipo de Data Science - Allianz Colombia
-
-## 📄 Licencia
-
-Proyecto interno de Allianz Colombia
+- No usar estadisticas de muestra como definiciones oficiales del diccionario.
+- Las cotizaciones pueden tener duplicados por placa, canal o cotizador online. Para analisis de vehiculos unicos, se debe deduplicar segun la regla de negocio definida.
+- Para mapas municipales, la llave geografica debe estandarizarse a codigo DANE municipal.
+- Las fuentes externas DANE, RUNT y geografia deben mantenerse separadas de las fuentes comerciales internas.
+- Antes de mover esto a produccion, conviene parametrizar rutas en un archivo de configuracion comun para R y Python.
