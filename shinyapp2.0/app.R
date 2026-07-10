@@ -40,6 +40,11 @@ municipality_shape <- app_config$shape_municipios
 quotes_file <- if (!is.null(app_config$cotizaciones_file)) app_config$cotizaciones_file else app_config$cotizaciones_csv
 population_file <- app_config$poblacion_dane_csv
 market_rds_file <- app_config$mercado_territorial_rds
+opportunity_metrics_file <- if (!is.null(app_config$opportunity_metrics_rds)) {
+  app_config$opportunity_metrics_rds
+} else {
+  file.path(app_dir, "data", "opportunity_metrics.rds")
+}
 
 fmt_int <- scales::label_number(big.mark = ".", decimal.mark = ",", accuracy = 1)
 fmt_dec <- scales::label_number(big.mark = ".", decimal.mark = ",", accuracy = 0.1)
@@ -218,17 +223,6 @@ read_csv_data <- function(path) {
   text <- iconv(text, from = "UTF-8", to = "UTF-8", sub = "")
   if (is.na(text)) text <- iconv(rawToChar(bytes), from = "latin1", to = "UTF-8", sub = "")
   read.csv(text = text, stringsAsFactors = FALSE, check.names = FALSE)
-}
-
-read_table_data <- function(path) {
-  validate(need(file.exists(path), paste("No existe el archivo:", path)))
-  ext <- tolower(tools::file_ext(path))
-  if (identical(ext, "parquet")) {
-    validate(need(requireNamespace("arrow", quietly = TRUE), "Para leer cotizaciones .parquet instale el paquete R 'arrow'. Ejecute shinyapp2.0/install_dependencies.R."))
-    return(as.data.frame(arrow::read_parquet(path), stringsAsFactors = FALSE))
-  }
-  if (identical(ext, "csv")) return(read_csv_data(path))
-  stop("Formato no soportado para cotizaciones: .", ext, ". Use .parquet o .csv.")
 }
 
 population_30_50 <- function(population) {
@@ -711,10 +705,6 @@ server <- function(input, output, session) {
     as.data.frame(readxl::read_excel(default_file, sheet = default_sheet, col_types = "text"), stringsAsFactors = FALSE)
   })
 
-  quotes_data <- reactive({
-    read_table_data(quotes_file)
-  })
-
   population_data <- reactive({
     read_csv_data(population_file)
   })
@@ -954,7 +944,8 @@ server <- function(input, output, session) {
   })
 
   opportunity_metrics <- reactive({
-    build_opportunity_metrics(quotes_data(), raw_data(), population_data())
+    validate(need(file.exists(opportunity_metrics_file), paste("No existe el RDS de oportunidad:", opportunity_metrics_file, ". Ejecute shinyapp2.0/prepare_opportunity_data.R.")))
+    readRDS(opportunity_metrics_file)
   })
 
   opportunity_metrics_with_geo <- reactive({

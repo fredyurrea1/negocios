@@ -30,6 +30,24 @@ shiny::runApp("nuevos-negocios-canal-directo/shinyapp2.0")
 
 `run_app.R` es un lanzador. No debe ejecutarse con `runApp(".../run_app.R")`.
 
+## Preparacion de oportunidad
+
+La aplicacion no lee el archivo de cotizaciones en vivo. El parquet de cotizaciones se procesa fuera de Shiny y se guarda como una tabla agregada liviana.
+
+Ejecutar antes de abrir la app o cada vez que cambien las fuentes:
+
+```powershell
+& 'C:\Program Files\R\R-4.4.1\bin\Rscript.exe' shinyapp2.0/prepare_opportunity_data.R
+```
+
+Salida esperada:
+
+```text
+shinyapp2.0/data/opportunity_metrics.rds
+```
+
+Shiny consume este RDS para la pestaña `Oportunidad pauta`. El parquet queda como fuente de actualizacion, no como insumo de lectura interactiva.
+
 ## Configuracion
 
 Las rutas de entrada se administran en:
@@ -47,20 +65,21 @@ app_config <- list(
 
   cotizaciones_file = "C:/Users/furre/OneDrive/Documentos/datacanal/muestra_cotizaciones.parquet",
   poblacion_dane_csv = "C:/Users/furre/OneDrive/Documentos/datacanal/raw_2026_poblacion_dane.csv",
+  opportunity_metrics_rds = file.path(app_dir, "data", "opportunity_metrics.rds"),
 
   shape_municipios = file.path(app_dir, "shapes", "municipios", "Copia de MGN_MPIO_POLITICO.shp"),
   mercado_territorial_rds = "C:/Users/furre/OneDrive/Documentos/nuevos-negocios-canal-directo/shiny_app/data/territorial_data.rds"
 )
 ```
 
-La fuente de cotizaciones admite dos formatos:
+La fuente de cotizaciones se usa en `prepare_opportunity_data.R` y admite dos formatos:
 
 ```text
 .parquet
 .csv
 ```
 
-Cuando `cotizaciones_file` apunta a un archivo `.parquet`, la lectura se realiza con `arrow::read_parquet()`. El paquete `arrow` se instala desde `install_dependencies.R`.
+Cuando `cotizaciones_file` apunta a un archivo `.parquet`, la lectura se realiza con `arrow::open_dataset()` seleccionando solo las columnas requeridas. El paquete `arrow` se instala desde `install_dependencies.R`.
 
 ## Pestañas
 
