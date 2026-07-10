@@ -194,6 +194,15 @@ minmax01 <- function(x) {
   (x - rng[[1]]) / (rng[[2]] - rng[[1]])
 }
 
+rank01 <- function(x) {
+  x <- suppressWarnings(as.numeric(x))
+  out <- rep(0, length(x))
+  ok <- is.finite(x)
+  if (sum(ok) > 1) out[ok] <- dplyr::percent_rank(x[ok])
+  if (sum(ok) == 1) out[ok] <- 1
+  out
+}
+
 weighted_avg <- function(value, weight) {
   value <- suppressWarnings(as.numeric(value))
   weight <- suppressWarnings(as.numeric(weight))
@@ -349,18 +358,22 @@ build_opportunity_metrics <- function(quotes, clients, population) {
       relacion_cotizaciones_clientes = placas_unicas_cotizadas / (clientes_vigentes + 1),
       oportunidad_frente_clientes = placas_unicas_cotizadas / (clientes_vigentes + 1),
       presencia_digital_o_canal = participacion_canal_directo,
-      indice_oportunidad = 100 * (
-        0.30 * minmax01(log1p(placas_unicas_cotizadas)) +
-          0.20 * minmax01(ifelse(is.finite(prima_promedio_autos_plus), prima_promedio_autos_plus, 0)) +
-          0.15 * minmax01(porcentaje_modelos_2020_2024) +
-          0.15 * minmax01((porcentaje_clientes_30_50 + minmax01(log1p(poblacion_DANE_30_50))) / 2) +
-          0.15 * minmax01(log1p(oportunidad_frente_clientes)) +
-          0.05 * minmax01(presencia_digital_o_canal)
+      confiabilidad_muestra = pmin(1, placas_unicas_cotizadas / 30),
+      fit_vehiculo_ajustado = porcentaje_modelos_2020_2024 * confiabilidad_muestra,
+      fit_edad_ajustado = porcentaje_clientes_30_50 * confiabilidad_muestra,
+      score_prioridad_pauta = 100 * (
+        0.40 * rank01(log1p(placas_unicas_cotizadas)) +
+          0.20 * rank01(log1p(poblacion_DANE_30_50)) +
+          0.15 * rank01(fit_vehiculo_ajustado) +
+          0.10 * rank01(fit_edad_ajustado) +
+          0.10 * rank01(prima_promedio_autos_plus) +
+          0.05 * rank01(log1p(oportunidad_frente_clientes))
       ),
+      indice_oportunidad = score_prioridad_pauta,
       categoria_oportunidad = dplyr::case_when(
-        indice_oportunidad >= 80 ~ "Invertir fuerte",
-        indice_oportunidad >= 60 ~ "Hacer piloto",
-        indice_oportunidad >= 40 ~ "Monitorear",
+        score_prioridad_pauta >= 80 ~ "Prioridad alta",
+        score_prioridad_pauta >= 60 ~ "Prioridad media",
+        score_prioridad_pauta >= 40 ~ "Oportunidad exploratoria",
         TRUE ~ "Baja prioridad"
       )
     )
@@ -400,18 +413,22 @@ aggregate_opportunity_metrics <- function(x, group_col) {
       penetracion_cotizacion_30_50 = placas_unicas_clientes_30_50 / pmax(poblacion_DANE_30_50, 1),
       oportunidad_frente_clientes = placas_unicas_cotizadas / (clientes_vigentes + 1),
       presencia_digital_o_canal = participacion_canal_directo,
-      indice_oportunidad = 100 * (
-        0.30 * minmax01(log1p(placas_unicas_cotizadas)) +
-          0.20 * minmax01(ifelse(is.finite(prima_promedio_autos_plus), prima_promedio_autos_plus, 0)) +
-          0.15 * minmax01(porcentaje_modelos_2020_2024) +
-          0.15 * minmax01((porcentaje_clientes_30_50 + minmax01(log1p(poblacion_DANE_30_50))) / 2) +
-          0.15 * minmax01(log1p(oportunidad_frente_clientes)) +
-          0.05 * minmax01(presencia_digital_o_canal)
+      confiabilidad_muestra = pmin(1, placas_unicas_cotizadas / 30),
+      fit_vehiculo_ajustado = porcentaje_modelos_2020_2024 * confiabilidad_muestra,
+      fit_edad_ajustado = porcentaje_clientes_30_50 * confiabilidad_muestra,
+      score_prioridad_pauta = 100 * (
+        0.40 * rank01(log1p(placas_unicas_cotizadas)) +
+          0.20 * rank01(log1p(poblacion_DANE_30_50)) +
+          0.15 * rank01(fit_vehiculo_ajustado) +
+          0.10 * rank01(fit_edad_ajustado) +
+          0.10 * rank01(prima_promedio_autos_plus) +
+          0.05 * rank01(log1p(oportunidad_frente_clientes))
       ),
+      indice_oportunidad = score_prioridad_pauta,
       categoria_oportunidad = dplyr::case_when(
-        indice_oportunidad >= 80 ~ "Invertir fuerte",
-        indice_oportunidad >= 60 ~ "Hacer piloto",
-        indice_oportunidad >= 40 ~ "Monitorear",
+        score_prioridad_pauta >= 80 ~ "Prioridad alta",
+        score_prioridad_pauta >= 60 ~ "Prioridad media",
+        score_prioridad_pauta >= 40 ~ "Oportunidad exploratoria",
         TRUE ~ "Baja prioridad"
       )
     )
@@ -509,6 +526,7 @@ theme_v2 <- bs_theme(
 )
 
 opportunity_metric_labels <- c(
+  "Score prioridad pauta" = "score_prioridad_pauta",
   "Placas unicas" = "placas_unicas_cotizadas",
   "Cotizaciones totales" = "cotizaciones_totales",
   "Prima promedio Autos Esencial" = "prima_promedio_autos_esencial",
@@ -624,7 +642,7 @@ ui <- navbarPage(
             "opportunity_metric",
             "Pintar mapa por",
             choices = opportunity_metric_labels,
-            selected = "placas_unicas_cotizadas"
+            selected = "score_prioridad_pauta"
           )
         )
       ),
@@ -986,7 +1004,7 @@ server <- function(input, output, session) {
     }
     numeric_cols <- intersect(
       c(
-        "indice_oportunidad", "placas_unicas_cotizadas", "cotizaciones_totales",
+        "score_prioridad_pauta", "indice_oportunidad", "placas_unicas_cotizadas", "cotizaciones_totales",
         "clientes_vigentes", "prima_promedio_autos_esencial",
         "prima_promedio_autos_esencial_totales", "prima_promedio_autos_plus",
         "prima_promedio_autos_llave_en_mano", "prima_promedio_general",
@@ -1034,7 +1052,7 @@ server <- function(input, output, session) {
       if ("departamento" %in% names(shp) && !identical(input$opportunity_level, "department")) paste0("<span>", htmlEscape(shp$departamento), "</span>") else "",
       if ("regional" %in% names(shp) && !identical(input$opportunity_level, "regional")) paste0("<span>", htmlEscape(shp$regional), "</span>") else "",
       "<hr>",
-      "Score exploratorio: <b>", fmt_dec(shp$indice_oportunidad), "</b><br>",
+      "Score prioridad pauta: <b>", fmt_dec(shp$score_prioridad_pauta), "</b><br>",
       "Categoria: <b>", htmlEscape(shp$categoria_oportunidad), "</b><br>",
       "Placas unicas: <b>", fmt_int(shp$placas_unicas_cotizadas), "</b><br>",
       "Cotizaciones totales: <b>", fmt_int(shp$cotizaciones_totales), "</b><br>",
@@ -1085,7 +1103,7 @@ server <- function(input, output, session) {
         "<br>Placas unicas: ", fmt_int(placas_unicas_cotizadas),
         "<br>Cotizaciones totales: ", fmt_int(cotizaciones_totales),
         "<br>Prima Autos Plus: $", fmt_int(prima_promedio_autos_plus),
-        "<br>Score exploratorio: ", fmt_dec(indice_oportunidad)
+        "<br>Score prioridad pauta: ", fmt_dec(score_prioridad_pauta)
       ),
       hoverinfo = "text",
       marker = list(opacity = 0.78, line = list(color = "white", width = 1))
@@ -1133,7 +1151,7 @@ server <- function(input, output, session) {
         Nivel = nivel,
         Regional = regional,
         Departamento = departamento,
-        `Score exploratorio` = round(indice_oportunidad, 1),
+        `Score prioridad pauta` = round(score_prioridad_pauta, 1),
         Categoria = categoria_oportunidad,
         `Placas unicas` = placas_unicas_cotizadas,
         `Cotizaciones totales` = cotizaciones_totales,
@@ -1147,7 +1165,7 @@ server <- function(input, output, session) {
       arrange(desc(`Placas unicas`))
 
     datatable(x, rownames = FALSE, filter = "top", options = list(pageLength = 15, scrollX = TRUE, dom = "tip")) %>%
-      formatRound(c("Score exploratorio", "Placas unicas", "Cotizaciones totales", "Clientes vigentes", "Prima Autos Plus", "Poblacion DANE 30-50"), digits = 0, mark = ".", dec.mark = ",") %>%
+      formatRound(c("Score prioridad pauta", "Placas unicas", "Cotizaciones totales", "Clientes vigentes", "Prima Autos Plus", "Poblacion DANE 30-50"), digits = 0, mark = ".", dec.mark = ",") %>%
       formatPercentage(c("% 30-50", "% modelos 2020-2024", "Participacion canal directo"), digits = 1, dec.mark = ",")
   })
 

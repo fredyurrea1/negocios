@@ -232,59 +232,57 @@ oportunidad_frente_clientes =
 placas_unicas_cotizadas / (clientes_vigentes + 1)
 ```
 
-#### Score exploratorio de oportunidad
+#### Score prioridad pauta
 
-El score se calcula de 0 a 100 y se conserva como variable exploratoria. La lectura principal del tablero se basa en indicadores observables: placas unicas, cotizaciones totales, prima Autos Plus, poblacion DANE 30-50, fit de edad y fit de modelo.
+El score se calcula de 0 a 100 y ordena territorios para pauta. La lectura se basa en indicadores observables: placas unicas, cotizaciones totales, prima Autos Plus, poblacion DANE 30-50, fit de edad y fit de modelo.
 
-Cada componente se normaliza internamente entre 0 y 1. Para variables de volumen se usa transformacion logaritmica `log1p()` antes de normalizar.
+Cada componente se normaliza con ranking percentil entre 0 y 1. Para variables de volumen se usa transformacion logaritmica `log1p()` antes de rankear. Los porcentajes de fit se ajustan por confiabilidad de muestra para evitar que municipios con pocas placas suban artificialmente.
 
 Formula implementada:
 
 ```text
-Score_Oportunidad =
+Score_Prioridad_Pauta =
 100 * (
-  0.30 * Placas_Unicas_Normalizadas
-  + 0.20 * Prima_Autos_Plus_Normalizada
-  + 0.15 * Fit_Vehiculo_Normalizado
-  + 0.15 * Fit_Edad_Normalizado
-  + 0.15 * Oportunidad_Frente_Clientes_Normalizada
-  + 0.05 * Presencia_Digital_o_Canal_Normalizada
+  0.40 * Demanda_Observada
+  + 0.20 * Mercado_Objetivo
+  + 0.15 * Fit_Vehiculo_Ajustado
+  + 0.10 * Fit_Edad_Ajustado
+  + 0.10 * Valor_Prima
+  + 0.05 * Brecha_Clientes
 )
 ```
 
 Definicion de componentes:
 
 ```text
-Placas_Unicas_Normalizadas =
-minmax(log1p(placas_unicas_cotizadas))
+Demanda_Observada =
+percent_rank(log1p(placas_unicas_cotizadas))
 
-Prima_Autos_Plus_Normalizada =
-minmax(prima_promedio_autos_plus)
+Mercado_Objetivo =
+percent_rank(log1p(poblacion_DANE_30_50))
 
-Fit_Vehiculo_Normalizado =
-minmax(porcentaje_modelos_2020_2024)
+Confiabilidad_Muestra =
+min(1, placas_unicas_cotizadas / 30)
 
-Fit_Edad_Normalizado =
-minmax(
-  (
-    porcentaje_clientes_30_50
-    + minmax(log1p(poblacion_DANE_30_50))
-  ) / 2
-)
+Fit_Vehiculo_Ajustado =
+percent_rank(porcentaje_modelos_2020_2024 * Confiabilidad_Muestra)
 
-Oportunidad_Frente_Clientes_Normalizada =
-minmax(log1p(placas_unicas_cotizadas / (clientes_vigentes + 1)))
+Fit_Edad_Ajustado =
+percent_rank(porcentaje_clientes_30_50 * Confiabilidad_Muestra)
 
-Presencia_Digital_o_Canal_Normalizada =
-minmax(participacion_canal_directo)
+Valor_Prima =
+percent_rank(prima_promedio_autos_plus)
+
+Brecha_Clientes =
+percent_rank(log1p(placas_unicas_cotizadas / (clientes_vigentes + 1)))
 ```
 
 Clasificacion:
 
 ```text
-Score >= 80     -> Invertir fuerte
-Score >= 60     -> Hacer piloto
-Score >= 40     -> Monitorear
+Score >= 80     -> Prioridad alta
+Score >= 60     -> Prioridad media
+Score >= 40     -> Oportunidad exploratoria
 Score < 40      -> Baja prioridad
 ```
 
