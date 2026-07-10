@@ -9,7 +9,7 @@ app_config <- list(
   cotizaciones_file = "C:/Users/furre/OneDrive/Documentos/datacanal/muestra_cotizaciones.parquet",
   poblacion_dane_csv = "C:/Users/furre/OneDrive/Documentos/datacanal/raw_2026_poblacion_dane.csv",
 
-  shape_municipios = "C:/Users/furre/OneDrive/Documentos/Shapes/Copia de MGN_MPIO_POLITICO.shp",
+  shape_municipios = file.path(app_dir, "shapes", "municipios", "Copia de MGN_MPIO_POLITICO.shp"),
 
   mercado_territorial_rds = "C:/Users/furre/OneDrive/Documentos/nuevos-negocios-canal-directo/shiny_app/data/territorial_data.rds"
 )
