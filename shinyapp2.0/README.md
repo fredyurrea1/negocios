@@ -1,98 +1,367 @@
-# Shiny App 2.0
+# CoE - Canal directo
 
-Tablero Shiny de descripcion del cliente actual para `CLAVE DIRECTA`.
+Aplicacion Shiny para analisis territorial del canal directo de autos. El tablero consolida informacion de clientes vigentes, cotizaciones, poblacion DANE, geometria municipal y mercado automotor para apoyar lectura comercial y priorizacion geografica.
 
-## Instalar dependencias
+## Ejecucion
+
+Instalar dependencias:
 
 ```powershell
 & 'C:\Program Files\R\R-4.4.1\bin\Rscript.exe' shinyapp2.0/install_dependencies.R
 ```
 
-## Ejecutar
+Ejecutar la aplicacion:
 
 ```powershell
 & 'C:\Program Files\R\R-4.4.1\bin\Rscript.exe' shinyapp2.0/run_app.R
 ```
 
-Abrir `http://127.0.0.1:3839`.
+URL local:
 
-Desde una consola de R ya abierta, use una de estas dos opciones:
-
-```r
-source("nuevos-negocios-canal-directo/shinyapp2.0/run_app.R")
+```text
+http://127.0.0.1:3839
 ```
 
-o:
+Desde una consola de R:
 
 ```r
 shiny::runApp("nuevos-negocios-canal-directo/shinyapp2.0")
 ```
 
-No use `runApp(".../run_app.R")` si la app ya esta corriendo.
+`run_app.R` es un lanzador. No debe ejecutarse con `runApp(".../run_app.R")`.
 
-## Configurar rutas
+## Configuracion
 
-Las rutas de entrada estan centralizadas en:
+Las rutas de entrada se administran en:
 
 ```text
 shinyapp2.0/config.R
 ```
 
-Edite ese archivo si cambian los insumos:
+Estructura esperada:
 
 ```r
 app_config <- list(
   clientes_vigentes_xlsx = "C:/Users/furre/OneDrive/Documentos/datacanal/CLIENTESVIGENTES.xlsx",
   clientes_vigentes_sheet = "Hoja1",
+
   cotizaciones_file = "C:/Users/furre/OneDrive/Documentos/datacanal/muestra_cotizaciones.parquet",
   poblacion_dane_csv = "C:/Users/furre/OneDrive/Documentos/datacanal/raw_2026_poblacion_dane.csv",
+
   shape_municipios = "C:/Users/furre/OneDrive/Documentos/Shapes/Copia de MGN_MPIO_POLITICO.shp",
   mercado_territorial_rds = "C:/Users/furre/OneDrive/Documentos/nuevos-negocios-canal-directo/shiny_app/data/territorial_data.rds"
 )
 ```
 
-La app lee automaticamente:
+La fuente de cotizaciones admite dos formatos:
 
 ```text
-C:\Users\furre\OneDrive\Documentos\datacanal\CLIENTESVIGENTES.xlsx
+.parquet
+.csv
 ```
 
-El tablero tiene un filtro para comparar:
+Cuando `cotizaciones_file` apunta a un archivo `.parquet`, la lectura se realiza con `arrow::read_parquet()`. El paquete `arrow` se instala desde `install_dependencies.R`.
 
-- `CLAVE DIRECTA`
-- `Demas intermediarios`
-- `Todos`
+## Pestañas
 
-Incluye distribuciones por rangos de edad e ingresos en millones.
+### Perfil cliente
 
-Tambien incorpora el shapefile municipal:
+Describe la cartera vigente del archivo `CLIENTESVIGENTES.xlsx`.
+
+Filtros disponibles:
 
 ```text
-C:\Users\furre\OneDrive\Documentos\Shapes\Copia de MGN_MPIO_POLITICO.shp
+CLAVE DIRECTA
+Demas intermediarios
+Todos
 ```
 
-El mapa pinta municipios segun la proporcion de clientes del filtro activo.
-
-## Oportunidad publicitaria
-
-La pestana `Oportunidad pauta` lee:
+Indicadores y visuales:
 
 ```text
-C:\Users\furre\OneDrive\Documentos\datacanal\muestra_cotizaciones.parquet
-C:\Users\furre\OneDrive\Documentos\datacanal\raw_2026_poblacion_dane.csv
+clientes vigentes
+polizas vigentes
+registros fuente
+edad promedio
+ingreso mediano
+participacion de cartera solo Autos
+mix de productos
+segmentos de valor
+generaciones
+rangos de edad
+rangos de ingreso
+antiguedad
+nivel de riesgo
+ciudades principales
+cross-sell
+marcas y clases de vehiculo
+mapa municipal de clientes
 ```
 
-La unidad principal es `PLACA` unica asignada a municipio por `CODIGO_DANE`. Si una placa aparece varias veces en el mismo municipio, cuenta una sola vez para los indicadores principales. Si aparece en mas de un municipio y no hay fecha de cotizacion, se asigna al municipio mas frecuente y, en empate, a la primera aparicion.
+El mapa usa `CODINE` como llave principal contra el codigo DANE municipal del shapefile. `POBLACION` se conserva como variable descriptiva y respaldo conceptual, no como llave principal.
 
-La fuente de cotizaciones puede ser `.parquet` o `.csv`; configure la ruta en `cotizaciones_file`.
+### Oportunidad pauta
 
-El indice de oportunidad combina placas unicas, prima potencial, modelos 2020-2024, cotizantes 30-50, oportunidad frente a clientes vigentes y participacion de canal directo.
+Construye indicadores municipales de oportunidad publicitaria para autos a partir de cotizaciones, poblacion DANE 2026 y clientes vigentes.
 
-## Mercado automotor
+Fuentes:
 
-La pestana `Mercado automotor` reutiliza el RDS preparado de la app original. Permite ver ventas por tecnologia en:
+```text
+cotizaciones_file
+poblacion_dane_csv
+clientes_vigentes_xlsx
+shape_municipios
+```
 
-- Departamentos
-- Regionales Allianz
+Unidad principal:
 
-Los indicadores disponibles incluyen ventas totales, porcentaje de hibridos, electricos, hibridos + electricos, gasolina, diesel y volumenes de hibridos/electricos.
+```text
+PLACA unica + municipio
+```
+
+La fila individual de cotizacion no es la unidad principal para priorizacion geografica. Las filas se usan como indicador secundario de intensidad.
+
+#### Deduplicacion territorial
+
+1. Se normaliza `PLACA`.
+2. Se normaliza `CODIGO_DANE` a codigo DANE municipal de cinco digitos.
+3. Se eliminan registros sin `PLACA` o sin `CODIGO_DANE`.
+4. Para cada `PLACA + CODIGO_DANE`, se consolida una unidad placa-municipio.
+5. Si una placa aparece en mas de un municipio, se asigna al municipio con mayor numero de cotizaciones.
+6. Si existe empate, se conserva el municipio de la primera aparicion en la base.
+
+El resultado evita que una misma placa con multiples simulaciones distorsione la demanda municipal.
+
+#### Indicadores principales basados en placas unicas
+
+```text
+placas_unicas_cotizadas
+placas_unicas_modelo_2020_2024
+placas_unicas_clientes_30_50
+porcentaje_modelos_2020_2024
+porcentaje_clientes_30_50
+marca_mas_frecuente
+clase_mas_frecuente
+```
+
+Estos indicadores responden a la ubicacion de vehiculos/personas que mostraron interes en cotizar seguro de autos.
+
+#### Indicadores secundarios basados en cotizaciones
+
+```text
+cotizaciones_totales
+cotizaciones_canal_directo
+cotizaciones_otros_canales
+participacion_canal_directo
+cotizaciones_promedio_por_placa
+numero_canales_distintos_por_placa
+numero_productos_cotizados_por_placa
+```
+
+Estos indicadores miden intensidad de cotizacion por municipio.
+
+#### Primas por producto
+
+Interpretacion de columnas:
+
+```text
+PRIMA_COTIZADA   = Autos Esencial
+PRIMA_COTIZADA_2 = Autos Esencial + Totales
+PRIMA_COTIZADA_3 = Autos Plus
+PRIMA_COTIZADA_4 = Autos Llave en Mano
+```
+
+Para cada `PLACA + municipio` se calculan promedios por producto y una prima minima positiva. Luego se agregan a nivel municipal.
+
+Indicadores municipales de prima:
+
+```text
+prima_promedio_autos_esencial
+prima_promedio_autos_esencial_totales
+prima_promedio_autos_plus
+prima_promedio_autos_llave_en_mano
+prima_promedio_general
+prima_potencial_total
+valor_asegurado_promedio
+```
+
+La tabla de ranking muestra `Prima Autos Plus`, correspondiente a `PRIMA_COTIZADA_3`.
+
+#### Poblacion DANE 30-50
+
+La poblacion objetivo se calcula desde `raw_2026_poblacion_dane.csv` usando columnas:
+
+```text
+T_30, T_31, ..., T_50
+```
+
+La agregacion municipal produce:
+
+```text
+poblacion_DANE_30_50
+penetracion_cotizacion_30_50
+```
+
+Donde:
+
+```text
+penetracion_cotizacion_30_50 =
+placas_unicas_clientes_30_50 / poblacion_DANE_30_50
+```
+
+#### Clientes vigentes
+
+Los clientes vigentes se agregan por municipio usando:
+
+```text
+CODINE
+NUMID
+```
+
+Indicadores:
+
+```text
+clientes_vigentes
+oportunidad_frente_clientes
+relacion_cotizaciones_clientes
+```
+
+Donde:
+
+```text
+oportunidad_frente_clientes =
+placas_unicas_cotizadas / (clientes_vigentes + 1)
+```
+
+#### Indice de oportunidad publicitaria
+
+El indice se calcula de 0 a 100. Cada componente se normaliza internamente entre 0 y 1. Para variables de volumen se usa transformacion logaritmica `log1p()` antes de normalizar.
+
+Formula implementada:
+
+```text
+Indice_Oportunidad =
+100 * (
+  0.25 * Placas_Unicas_Normalizadas
+  + 0.20 * Prima_Potencial_Normalizada
+  + 0.15 * Fit_Vehiculo_Normalizado
+  + 0.15 * Fit_Edad_Normalizado
+  + 0.15 * Oportunidad_Frente_Clientes_Normalizada
+  + 0.10 * Presencia_Digital_o_Canal_Normalizada
+)
+```
+
+Definicion de componentes:
+
+```text
+Placas_Unicas_Normalizadas =
+minmax(log1p(placas_unicas_cotizadas))
+
+Prima_Potencial_Normalizada =
+minmax(log1p(prima_potencial_total))
+
+Fit_Vehiculo_Normalizado =
+minmax(porcentaje_modelos_2020_2024)
+
+Fit_Edad_Normalizado =
+minmax(
+  (
+    porcentaje_clientes_30_50
+    + minmax(log1p(poblacion_DANE_30_50))
+  ) / 2
+)
+
+Oportunidad_Frente_Clientes_Normalizada =
+minmax(log1p(placas_unicas_cotizadas / (clientes_vigentes + 1)))
+
+Presencia_Digital_o_Canal_Normalizada =
+minmax(participacion_canal_directo)
+```
+
+Clasificacion:
+
+```text
+Indice >= 80     -> Invertir fuerte
+Indice >= 60     -> Hacer piloto
+Indice >= 40     -> Monitorear
+Indice < 40      -> Baja prioridad
+```
+
+La pestaña incluye:
+
+```text
+mapa municipal por indicador seleccionable
+KPIs de placas, cotizaciones, prima y fit
+matriz de priorizacion: placas unicas vs Prima Autos Plus
+distribucion por categoria
+ranking municipal
+```
+
+### Mercado automotor
+
+Reutiliza `mercado_territorial_rds`, preparado por la app original.
+
+Niveles disponibles:
+
+```text
+Departamentos
+Regionales Allianz
+```
+
+Indicadores disponibles:
+
+```text
+ventas totales
+% hibridos
+% electricos
+% hibridos + electricos
+% gasolina
+% diesel
+volumen hibridos
+volumen electricos
+parque automotor
+```
+
+La informacion de ventas por tecnologia esta disponible a nivel departamental y regional. No se usa como indicador municipal porque la fuente preparada no contiene ventas tecnologicas municipales.
+
+Regionales Allianz:
+
+```text
+Antioquia y eje:
+Antioquia, Caldas, Quindio, Risaralda
+
+Bogota:
+Bogota D.C., Cundinamarca
+
+Costa atlantica:
+Atlantico, Bolivar, Cesar, Cordoba, La Guajira, Magdalena, Sucre
+
+Occidente y centro:
+Valle del Cauca, Tolima, Huila, Narino, Cauca
+
+Oriente:
+Santander, Norte de Santander, Boyaca, Meta
+
+Resto del pais:
+departamentos no incluidos en las regionales anteriores
+```
+
+La pestaña incluye:
+
+```text
+mapa por departamento o regional
+KPIs de ventas y tecnologia
+barras apiladas por tecnologia
+ranking territorial
+```
+
+## Archivos principales
+
+```text
+app.R                  aplicacion Shiny
+config.R               rutas de entrada
+install_dependencies.R instalacion de paquetes R
+run_app.R              lanzador local
+test_app.R             prueba de carga
+www/styles.css         estilos
+```
