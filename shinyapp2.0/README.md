@@ -181,11 +181,10 @@ prima_promedio_autos_esencial_totales
 prima_promedio_autos_plus
 prima_promedio_autos_llave_en_mano
 prima_promedio_general
-prima_potencial_total
 valor_asegurado_promedio
 ```
 
-La tabla de ranking muestra `Prima Autos Plus`, correspondiente a `PRIMA_COTIZADA_3`.
+La tabla de ranking muestra `Prima Autos Plus`, correspondiente a `PRIMA_COTIZADA_3`. La prima potencial no se usa como variable visible de priorizacion.
 
 #### Poblacion DANE 30-50
 
@@ -242,12 +241,12 @@ Formula implementada:
 ```text
 Indice_Oportunidad =
 100 * (
-  0.25 * Placas_Unicas_Normalizadas
-  + 0.20 * Prima_Potencial_Normalizada
+  0.30 * Placas_Unicas_Normalizadas
+  + 0.20 * Prima_Autos_Plus_Normalizada
   + 0.15 * Fit_Vehiculo_Normalizado
   + 0.15 * Fit_Edad_Normalizado
   + 0.15 * Oportunidad_Frente_Clientes_Normalizada
-  + 0.10 * Presencia_Digital_o_Canal_Normalizada
+  + 0.05 * Presencia_Digital_o_Canal_Normalizada
 )
 ```
 
@@ -257,8 +256,8 @@ Definicion de componentes:
 Placas_Unicas_Normalizadas =
 minmax(log1p(placas_unicas_cotizadas))
 
-Prima_Potencial_Normalizada =
-minmax(log1p(prima_potencial_total))
+Prima_Autos_Plus_Normalizada =
+minmax(prima_promedio_autos_plus)
 
 Fit_Vehiculo_Normalizado =
 minmax(porcentaje_modelos_2020_2024)

@@ -321,12 +321,12 @@ build_opportunity_metrics <- function(quotes, clients, population) {
       oportunidad_frente_clientes = placas_unicas_cotizadas / (clientes_vigentes + 1),
       presencia_digital_o_canal = participacion_canal_directo,
       indice_oportunidad = 100 * (
-        0.25 * minmax01(log1p(placas_unicas_cotizadas)) +
-          0.20 * minmax01(log1p(prima_potencial_total)) +
+        0.30 * minmax01(log1p(placas_unicas_cotizadas)) +
+          0.20 * minmax01(ifelse(is.finite(prima_promedio_autos_plus), prima_promedio_autos_plus, 0)) +
           0.15 * minmax01(porcentaje_modelos_2020_2024) +
           0.15 * minmax01((porcentaje_clientes_30_50 + minmax01(log1p(poblacion_DANE_30_50))) / 2) +
           0.15 * minmax01(log1p(oportunidad_frente_clientes)) +
-          0.10 * minmax01(presencia_digital_o_canal)
+          0.05 * minmax01(presencia_digital_o_canal)
       ),
       categoria_oportunidad = dplyr::case_when(
         indice_oportunidad >= 80 ~ "Invertir fuerte",
@@ -438,7 +438,6 @@ opportunity_metric_labels <- c(
   "Prima promedio Autos Plus" = "prima_promedio_autos_plus",
   "Prima promedio Autos Llave en Mano" = "prima_promedio_autos_llave_en_mano",
   "Prima promedio general" = "prima_promedio_general",
-  "Prima potencial total" = "prima_potencial_total",
   "Valor asegurado promedio" = "valor_asegurado_promedio",
   "% modelos 2020-2024" = "porcentaje_modelos_2020_2024",
   "% cotizantes 30-50" = "porcentaje_clientes_30_50",
@@ -533,7 +532,7 @@ ui <- navbarPage(
           class = "hero-copy",
           span(class = "eyebrow", "Canal directo autos"),
           h1("Oportunidad publicitaria municipal"),
-          p("Mapa construido con placas unicas cotizadas, primas, perfil de vehiculo, edad, poblacion DANE 30-50 y clientes vigentes.")
+          p("Mapa construido con placas unicas cotizadas, prima Autos Plus, perfil de vehiculo, edad, poblacion DANE 30-50 y clientes vigentes.")
         ),
         div(
           class = "hero-controls",
@@ -552,12 +551,12 @@ ui <- navbarPage(
         leafletOutput("opportunity_map", height = "650px")
       ),
       fluidRow(
-        column(width = 7, div(class = "panel-card", section_title("Matriz de priorizacion", "Demanda observada vs Prima Autos Plus"), plotlyOutput("opportunity_scatter", height = "430px"))),
+        column(width = 7, div(class = "panel-card", section_title("Matriz de priorizacion", "Demanda observada vs Prima Autos Plus, sin Bogota"), plotlyOutput("opportunity_scatter", height = "430px"))),
         column(width = 5, div(class = "panel-card", section_title("Categorias", "Distribucion de municipios"), plotlyOutput("opportunity_category_plot", height = "430px")))
       ),
       div(
         class = "panel-card table-panel",
-        section_title("Ranking municipal", "Priorizacion basada en placas unicas deduplicadas"),
+        section_title("Ranking municipal", "Cotizaciones totales = filas de la muestra; placas unicas = vehiculos deduplicados"),
         DTOutput("opportunity_table")
       )
     )
@@ -882,9 +881,9 @@ server <- function(input, output, session) {
     div(
       class = "metric-grid",
       kpi_card("Placas unicas", fmt_int(sum(x$placas_unicas_cotizadas, na.rm = TRUE)), "Unidad principal del analisis", "blue"),
-      kpi_card("Cotizaciones", fmt_int(sum(x$cotizaciones_totales, na.rm = TRUE)), "Indicador secundario de intensidad", "green"),
+      kpi_card("Cotizaciones totales", fmt_int(sum(x$cotizaciones_totales, na.rm = TRUE)), "Filas validas de la muestra", "green"),
       kpi_card("Municipios con demanda", fmt_int(sum(x$placas_unicas_cotizadas > 0, na.rm = TRUE)), "Con al menos una placa", "teal"),
-      kpi_card("Prima potencial", paste0("$", fmt_int(sum(x$prima_potencial_total, na.rm = TRUE))), "Suma conservadora por placa", "gold"),
+      kpi_card("Prima Autos Plus", paste0("$", fmt_int(mean(x$prima_promedio_autos_plus, na.rm = TRUE))), "Promedio municipal", "gold"),
       kpi_card("Modelos 2020-2024", fmt_pct(sum(x$placas_unicas_modelo_2020_2024, na.rm = TRUE) / pmax(sum(x$placas_unicas_cotizadas, na.rm = TRUE), 1)), "Fit vehiculo", "purple"),
       kpi_card("Cotizantes 30-50", fmt_pct(sum(x$placas_unicas_clientes_30_50, na.rm = TRUE) / pmax(sum(x$placas_unicas_cotizadas, na.rm = TRUE), 1)), "Fit edad", "red")
     )
@@ -904,14 +903,13 @@ server <- function(input, output, session) {
 
     popup <- paste0(
       "<div class='map-popup'><strong>", htmlEscape(shp$municipio), "</strong>",
-      "<span>", htmlEscape(shp$departamento), " | DANE ", htmlEscape(shp$dane), "</span><hr>",
+      "<span>", htmlEscape(shp$departamento), "</span><hr>",
       "Indice: <b>", fmt_dec(shp$indice_oportunidad), "</b><br>",
       "Categoria: <b>", htmlEscape(shp$categoria_oportunidad), "</b><br>",
       "Placas unicas: <b>", fmt_int(shp$placas_unicas_cotizadas), "</b><br>",
-      "Cotizaciones: <b>", fmt_int(shp$cotizaciones_totales), "</b><br>",
+      "Cotizaciones totales: <b>", fmt_int(shp$cotizaciones_totales), "</b><br>",
       "Clientes vigentes: <b>", fmt_int(shp$clientes_vigentes), "</b><br>",
       "Prima Autos Plus: <b>$", fmt_int(shp$prima_promedio_autos_plus), "</b><br>",
-      "Prima potencial: <b>$", fmt_int(shp$prima_potencial_total), "</b><br>",
       "% 30-50: <b>", fmt_pct(shp$porcentaje_clientes_30_50), "</b><br>",
       "Poblacion DANE 30-50: <b>", fmt_int(shp$poblacion_DANE_30_50), "</b><br>",
       "% modelos 2020-2024: <b>", fmt_pct(shp$porcentaje_modelos_2020_2024), "</b><br>",
@@ -940,7 +938,12 @@ server <- function(input, output, session) {
   })
 
   output$opportunity_scatter <- renderPlotly({
-    x <- opportunity_metrics()
+    shp_names <- municipalities() %>%
+      st_drop_geometry() %>%
+      distinct(dane, municipio, departamento)
+    x <- opportunity_metrics() %>%
+      left_join(shp_names, by = "dane") %>%
+      filter(dane != "11001")
     plot_ly(
       x,
       x = ~placas_unicas_cotizadas,
@@ -950,8 +953,9 @@ server <- function(input, output, session) {
       type = "scatter",
       mode = "markers",
       text = ~paste0(
-        "DANE: ", dane,
+        municipio, " - ", departamento,
         "<br>Placas unicas: ", fmt_int(placas_unicas_cotizadas),
+        "<br>Cotizaciones totales: ", fmt_int(cotizaciones_totales),
         "<br>Prima Autos Plus: $", fmt_int(prima_promedio_autos_plus),
         "<br>Indice: ", fmt_dec(indice_oportunidad)
       ),
@@ -961,6 +965,18 @@ server <- function(input, output, session) {
       layout(
         xaxis = list(title = "Placas unicas cotizadas", gridcolor = "#E8EDF4"),
         yaxis = list(title = "Prima promedio Autos Plus", gridcolor = "#E8EDF4"),
+        annotations = list(
+          list(
+            x = 1,
+            y = 1.08,
+            xref = "paper",
+            yref = "paper",
+            text = "Bogota excluida del grafico",
+            showarrow = FALSE,
+            font = list(size = 11, color = "#667085"),
+            xanchor = "right"
+          )
+        ),
         legend = list(orientation = "h", y = -0.2),
         margin = list(l = 70, r = 20, t = 10, b = 90),
         paper_bgcolor = "transparent",
@@ -989,10 +1005,9 @@ server <- function(input, output, session) {
         Indice = round(indice_oportunidad, 1),
         Categoria = categoria_oportunidad,
         `Placas unicas` = placas_unicas_cotizadas,
-        Cotizaciones = cotizaciones_totales,
+        `Cotizaciones totales` = cotizaciones_totales,
         `Clientes vigentes` = clientes_vigentes,
         `Prima Autos Plus` = prima_promedio_autos_plus,
-        `Prima potencial` = prima_potencial_total,
         `% 30-50` = porcentaje_clientes_30_50,
         `% modelos 2020-2024` = porcentaje_modelos_2020_2024,
         `Participacion canal directo` = participacion_canal_directo,
@@ -1001,7 +1016,7 @@ server <- function(input, output, session) {
       arrange(desc(Indice))
 
     datatable(x, rownames = FALSE, filter = "top", options = list(pageLength = 15, scrollX = TRUE, dom = "tip")) %>%
-      formatRound(c("Indice", "Placas unicas", "Cotizaciones", "Clientes vigentes", "Prima Autos Plus", "Prima potencial", "Poblacion DANE 30-50"), digits = 0, mark = ".", dec.mark = ",") %>%
+      formatRound(c("Indice", "Placas unicas", "Cotizaciones totales", "Clientes vigentes", "Prima Autos Plus", "Poblacion DANE 30-50"), digits = 0, mark = ".", dec.mark = ",") %>%
       formatPercentage(c("% 30-50", "% modelos 2020-2024", "Participacion canal directo"), digits = 1, dec.mark = ",")
   })
 
