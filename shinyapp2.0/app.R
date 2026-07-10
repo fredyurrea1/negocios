@@ -80,6 +80,27 @@ normalize_key <- function(x) {
   trimws(x)
 }
 
+normalize_dept <- function(x) {
+  x <- normalize_key(x)
+  x[x %in% c("BOGOTA", "BOGOTA D C", "BOGOTA DC")] <- "BOGOTA D C"
+  x[x == "NORTE DE SANTADER"] <- "NORTE DE SANTANDER"
+  x[x == "CASANERO"] <- "CASANARE"
+  x[x == "GUIAJIRA"] <- "LA GUAJIRA"
+  x[x %in% c("SAN ANDRES", "ARCHIPIELAGO DE SAN ANDRES PROVIDENCIA")] <- "ARCHIPIELAGO DE SAN ANDRES PROVIDENCIA Y SANTA CATALINA"
+  x
+}
+
+region_for <- function(dept_key) {
+  dplyr::case_when(
+    dept_key %in% c("ANTIOQUIA", "CALDAS", "QUINDIO", "RISARALDA") ~ "Antioquia y eje",
+    dept_key %in% c("BOGOTA D C", "CUNDINAMARCA") ~ "Bogota",
+    dept_key %in% c("ATLANTICO", "BOLIVAR", "CESAR", "CORDOBA", "LA GUAJIRA", "MAGDALENA", "SUCRE") ~ "Costa atlantica",
+    dept_key %in% c("VALLE DEL CAUCA", "TOLIMA", "HUILA", "NARINO", "CAUCA") ~ "Occidente y centro",
+    dept_key %in% c("SANTANDER", "NORTE DE SANTANDER", "BOYACA", "META") ~ "Oriente",
+    TRUE ~ "Resto del pais"
+  )
+}
+
 dane_key <- function(x) {
   values <- suppressWarnings(as.numeric(x))
   out <- ifelse(is.na(values), NA_character_, sprintf("%05.0f", values))
@@ -171,6 +192,14 @@ minmax01 <- function(x) {
   rng <- range(x, na.rm = TRUE)
   if (!all(is.finite(rng)) || rng[[1]] == rng[[2]]) return(rep(0, length(x)))
   (x - rng[[1]]) / (rng[[2]] - rng[[1]])
+}
+
+weighted_avg <- function(value, weight) {
+  value <- suppressWarnings(as.numeric(value))
+  weight <- suppressWarnings(as.numeric(weight))
+  ok <- is.finite(value) & is.finite(weight) & weight > 0
+  if (!any(ok)) return(NA_real_)
+  stats::weighted.mean(value[ok], weight[ok], na.rm = TRUE)
 }
 
 read_csv_data <- function(path) {
@@ -339,6 +368,55 @@ build_opportunity_metrics <- function(quotes, clients, population) {
   out
 }
 
+aggregate_opportunity_metrics <- function(x, group_col) {
+  if (!nrow(x)) return(x)
+  x %>%
+    group_by(.data[[group_col]]) %>%
+    summarise(
+      territorio = first(.data[[group_col]]),
+      placas_unicas_cotizadas = sum(placas_unicas_cotizadas, na.rm = TRUE),
+      placas_unicas_modelo_2020_2024 = sum(placas_unicas_modelo_2020_2024, na.rm = TRUE),
+      placas_unicas_clientes_30_50 = sum(placas_unicas_clientes_30_50, na.rm = TRUE),
+      cotizaciones_totales = sum(cotizaciones_totales, na.rm = TRUE),
+      cotizaciones_canal_directo = sum(cotizaciones_canal_directo, na.rm = TRUE),
+      cotizaciones_otros_canales = sum(cotizaciones_otros_canales, na.rm = TRUE),
+      clientes_vigentes = sum(clientes_vigentes, na.rm = TRUE),
+      poblacion_DANE_30_50 = sum(poblacion_DANE_30_50, na.rm = TRUE),
+      prima_promedio_autos_esencial = weighted_avg(prima_promedio_autos_esencial, placas_unicas_cotizadas),
+      prima_promedio_autos_esencial_totales = weighted_avg(prima_promedio_autos_esencial_totales, placas_unicas_cotizadas),
+      prima_promedio_autos_plus = weighted_avg(prima_promedio_autos_plus, placas_unicas_cotizadas),
+      prima_promedio_autos_llave_en_mano = weighted_avg(prima_promedio_autos_llave_en_mano, placas_unicas_cotizadas),
+      prima_promedio_general = weighted_avg(prima_promedio_general, placas_unicas_cotizadas),
+      valor_asegurado_promedio = weighted_avg(valor_asegurado_promedio, placas_unicas_cotizadas),
+      marca_mas_frecuente = most_frequent(marca_mas_frecuente),
+      clase_mas_frecuente = most_frequent(clase_mas_frecuente),
+      canal_dominante = most_frequent(canal_dominante),
+      .groups = "drop"
+    ) %>%
+    mutate(
+      porcentaje_modelos_2020_2024 = placas_unicas_modelo_2020_2024 / pmax(placas_unicas_cotizadas, 1),
+      porcentaje_clientes_30_50 = placas_unicas_clientes_30_50 / pmax(placas_unicas_cotizadas, 1),
+      participacion_canal_directo = cotizaciones_canal_directo / pmax(cotizaciones_totales, 1),
+      penetracion_cotizacion_30_50 = placas_unicas_clientes_30_50 / pmax(poblacion_DANE_30_50, 1),
+      oportunidad_frente_clientes = placas_unicas_cotizadas / (clientes_vigentes + 1),
+      presencia_digital_o_canal = participacion_canal_directo,
+      indice_oportunidad = 100 * (
+        0.30 * minmax01(log1p(placas_unicas_cotizadas)) +
+          0.20 * minmax01(ifelse(is.finite(prima_promedio_autos_plus), prima_promedio_autos_plus, 0)) +
+          0.15 * minmax01(porcentaje_modelos_2020_2024) +
+          0.15 * minmax01((porcentaje_clientes_30_50 + minmax01(log1p(poblacion_DANE_30_50))) / 2) +
+          0.15 * minmax01(log1p(oportunidad_frente_clientes)) +
+          0.05 * minmax01(presencia_digital_o_canal)
+      ),
+      categoria_oportunidad = dplyr::case_when(
+        indice_oportunidad >= 80 ~ "Invertir fuerte",
+        indice_oportunidad >= 60 ~ "Hacer piloto",
+        indice_oportunidad >= 40 ~ "Monitorear",
+        TRUE ~ "Baja prioridad"
+      )
+    )
+}
+
 kpi_card <- function(title, value, note = NULL, accent = "blue") {
   div(
     class = paste("metric-card", paste0("accent-", accent)),
@@ -431,8 +509,8 @@ theme_v2 <- bs_theme(
 )
 
 opportunity_metric_labels <- c(
-  "Indice de oportunidad" = "indice_oportunidad",
   "Placas unicas" = "placas_unicas_cotizadas",
+  "Cotizaciones totales" = "cotizaciones_totales",
   "Prima promedio Autos Esencial" = "prima_promedio_autos_esencial",
   "Prima promedio Autos Esencial + Totales" = "prima_promedio_autos_esencial_totales",
   "Prima promedio Autos Plus" = "prima_promedio_autos_plus",
@@ -537,10 +615,16 @@ ui <- navbarPage(
         div(
           class = "hero-controls",
           selectInput(
+            "opportunity_level",
+            "Nivel territorial",
+            choices = c("Municipio" = "municipal", "Departamento" = "department", "Regional Allianz" = "regional"),
+            selected = "municipal"
+          ),
+          selectInput(
             "opportunity_metric",
             "Pintar mapa por",
             choices = opportunity_metric_labels,
-            selected = "indice_oportunidad"
+            selected = "placas_unicas_cotizadas"
           )
         )
       ),
@@ -638,6 +722,9 @@ server <- function(input, output, session) {
     shp <- sf::st_read(municipality_shape, quiet = TRUE)
     shp <- sf::st_transform(shp, 4326)
     shp$dane <- dane_key(shp$MPIO_CCNCT)
+    shp$dane_dept <- sprintf("%02.0f", suppressWarnings(as.numeric(shp$DPTO_CCDGO)))
+    shp$dept_key <- normalize_dept(shp$DPTO_CNMBR)
+    shp$regional <- region_for(shp$dept_key)
     shp$ciudad_key <- normalize_key(shp$MPIO_CNMBR)
     shp$departamento <- shp$DPTO_CNMBR
     shp$municipio <- shp$MPIO_CNMBR
@@ -852,10 +939,51 @@ server <- function(input, output, session) {
     build_opportunity_metrics(quotes_data(), raw_data(), population_data())
   })
 
+  opportunity_metrics_with_geo <- reactive({
+    shp_names <- municipalities() %>%
+      st_drop_geometry() %>%
+      distinct(dane, dane_dept, departamento, dept_key, regional, municipio)
+    opportunity_metrics() %>%
+      left_join(shp_names, by = "dane") %>%
+      mutate(
+        departamento = ifelse(is.na(departamento), "Sin departamento", departamento),
+        regional = ifelse(is.na(regional), "Sin regional", regional)
+      )
+  })
+
+  opportunity_current_metrics <- reactive({
+    level <- if (is.null(input$opportunity_level)) "municipal" else input$opportunity_level
+    x <- opportunity_metrics_with_geo()
+    if (identical(level, "regional")) {
+      return(aggregate_opportunity_metrics(x, "regional"))
+    }
+    if (identical(level, "department")) {
+      return(aggregate_opportunity_metrics(x, "departamento"))
+    }
+    x %>% mutate(territorio = municipio)
+  })
+
   opportunity_map_data <- reactive({
-    shp <- municipalities()
-    metrics <- opportunity_metrics()
-    out <- shp %>% left_join(metrics, by = "dane")
+    level <- if (is.null(input$opportunity_level)) "municipal" else input$opportunity_level
+    muni <- municipalities()
+    if (identical(level, "regional")) {
+      shp <- muni %>%
+        group_by(regional) %>%
+        summarise(territorio = first(regional), .groups = "drop")
+      metrics <- opportunity_current_metrics()
+      out <- shp %>% left_join(metrics, by = "regional")
+    } else if (identical(level, "department")) {
+      shp <- muni %>%
+        group_by(departamento, dane_dept, regional) %>%
+        summarise(territorio = first(departamento), .groups = "drop")
+      metrics <- opportunity_current_metrics()
+      out <- shp %>% left_join(metrics, by = "departamento")
+    } else {
+      metrics <- opportunity_metrics()
+      out <- muni %>%
+        left_join(metrics, by = "dane") %>%
+        mutate(territorio = municipio)
+    }
     numeric_cols <- intersect(
       c(
         "indice_oportunidad", "placas_unicas_cotizadas", "cotizaciones_totales",
@@ -877,7 +1005,7 @@ server <- function(input, output, session) {
   })
 
   output$opportunity_kpis <- renderUI({
-    x <- opportunity_metrics()
+    x <- opportunity_current_metrics()
     div(
       class = "metric-grid",
       kpi_card("Placas unicas", fmt_int(sum(x$placas_unicas_cotizadas, na.rm = TRUE)), "Unidad principal del analisis", "blue"),
@@ -902,9 +1030,11 @@ server <- function(input, output, session) {
     pal <- colorNumeric("YlOrRd", domain = domain, na.color = "#F0F3F8")
 
     popup <- paste0(
-      "<div class='map-popup'><strong>", htmlEscape(shp$municipio), "</strong>",
-      "<span>", htmlEscape(shp$departamento), "</span><hr>",
-      "Indice: <b>", fmt_dec(shp$indice_oportunidad), "</b><br>",
+      "<div class='map-popup'><strong>", htmlEscape(shp$territorio), "</strong>",
+      if ("departamento" %in% names(shp) && !identical(input$opportunity_level, "department")) paste0("<span>", htmlEscape(shp$departamento), "</span>") else "",
+      if ("regional" %in% names(shp) && !identical(input$opportunity_level, "regional")) paste0("<span>", htmlEscape(shp$regional), "</span>") else "",
+      "<hr>",
+      "Score exploratorio: <b>", fmt_dec(shp$indice_oportunidad), "</b><br>",
       "Categoria: <b>", htmlEscape(shp$categoria_oportunidad), "</b><br>",
       "Placas unicas: <b>", fmt_int(shp$placas_unicas_cotizadas), "</b><br>",
       "Cotizaciones totales: <b>", fmt_int(shp$cotizaciones_totales), "</b><br>",
@@ -938,12 +1068,10 @@ server <- function(input, output, session) {
   })
 
   output$opportunity_scatter <- renderPlotly({
-    shp_names <- municipalities() %>%
-      st_drop_geometry() %>%
-      distinct(dane, municipio, departamento)
-    x <- opportunity_metrics() %>%
-      left_join(shp_names, by = "dane") %>%
-      filter(dane != "11001")
+    level <- if (is.null(input$opportunity_level)) "municipal" else input$opportunity_level
+    x <- opportunity_current_metrics()
+    if (identical(level, "municipal")) x <- x %>% filter(dane != "11001")
+    level_label <- switch(level, municipal = "municipio", department = "departamento", regional = "regional")
     plot_ly(
       x,
       x = ~placas_unicas_cotizadas,
@@ -953,11 +1081,11 @@ server <- function(input, output, session) {
       type = "scatter",
       mode = "markers",
       text = ~paste0(
-        municipio, " - ", departamento,
+        territorio,
         "<br>Placas unicas: ", fmt_int(placas_unicas_cotizadas),
         "<br>Cotizaciones totales: ", fmt_int(cotizaciones_totales),
         "<br>Prima Autos Plus: $", fmt_int(prima_promedio_autos_plus),
-        "<br>Indice: ", fmt_dec(indice_oportunidad)
+        "<br>Score exploratorio: ", fmt_dec(indice_oportunidad)
       ),
       hoverinfo = "text",
       marker = list(opacity = 0.78, line = list(color = "white", width = 1))
@@ -971,7 +1099,7 @@ server <- function(input, output, session) {
             y = 1.08,
             xref = "paper",
             yref = "paper",
-            text = "Bogota excluida del grafico",
+            text = if (identical(level, "municipal")) "Bogota excluida del grafico" else paste("Nivel:", level_label),
             showarrow = FALSE,
             font = list(size = 11, color = "#667085"),
             xanchor = "right"
@@ -986,23 +1114,26 @@ server <- function(input, output, session) {
   })
 
   output$opportunity_category_plot <- renderPlotly({
-    x <- opportunity_metrics() %>%
+    x <- opportunity_current_metrics() %>%
       count(categoria_oportunidad, name = "clientes") %>%
       rename(categoria = categoria_oportunidad)
     bar_plot(x, "#C27A00", FALSE)
   })
 
   output$opportunity_table <- renderDT({
-    shp_names <- municipalities() %>%
-      st_drop_geometry() %>%
-      distinct(dane, municipio, departamento)
-    x <- opportunity_metrics() %>%
-      left_join(shp_names, by = "dane") %>%
+    level <- if (is.null(input$opportunity_level)) "municipal" else input$opportunity_level
+    x <- opportunity_current_metrics() %>%
+      mutate(
+        nivel = switch(level, municipal = "Municipio", department = "Departamento", regional = "Regional"),
+        regional = if ("regional" %in% names(.)) regional else territorio,
+        departamento = if ("departamento" %in% names(.)) departamento else NA_character_
+      ) %>%
       transmute(
-        Municipio = municipio,
+        Territorio = territorio,
+        Nivel = nivel,
+        Regional = regional,
         Departamento = departamento,
-        DANE = dane,
-        Indice = round(indice_oportunidad, 1),
+        `Score exploratorio` = round(indice_oportunidad, 1),
         Categoria = categoria_oportunidad,
         `Placas unicas` = placas_unicas_cotizadas,
         `Cotizaciones totales` = cotizaciones_totales,
@@ -1013,10 +1144,10 @@ server <- function(input, output, session) {
         `Participacion canal directo` = participacion_canal_directo,
         `Poblacion DANE 30-50` = poblacion_DANE_30_50
       ) %>%
-      arrange(desc(Indice))
+      arrange(desc(`Placas unicas`))
 
     datatable(x, rownames = FALSE, filter = "top", options = list(pageLength = 15, scrollX = TRUE, dom = "tip")) %>%
-      formatRound(c("Indice", "Placas unicas", "Cotizaciones totales", "Clientes vigentes", "Prima Autos Plus", "Poblacion DANE 30-50"), digits = 0, mark = ".", dec.mark = ",") %>%
+      formatRound(c("Score exploratorio", "Placas unicas", "Cotizaciones totales", "Clientes vigentes", "Prima Autos Plus", "Poblacion DANE 30-50"), digits = 0, mark = ".", dec.mark = ",") %>%
       formatPercentage(c("% 30-50", "% modelos 2020-2024", "Participacion canal directo"), digits = 1, dec.mark = ",")
   })
 

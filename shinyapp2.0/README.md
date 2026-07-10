@@ -232,14 +232,16 @@ oportunidad_frente_clientes =
 placas_unicas_cotizadas / (clientes_vigentes + 1)
 ```
 
-#### Indice de oportunidad publicitaria
+#### Score exploratorio de oportunidad
 
-El indice se calcula de 0 a 100. Cada componente se normaliza internamente entre 0 y 1. Para variables de volumen se usa transformacion logaritmica `log1p()` antes de normalizar.
+El score se calcula de 0 a 100 y se conserva como variable exploratoria. La lectura principal del tablero se basa en indicadores observables: placas unicas, cotizaciones totales, prima Autos Plus, poblacion DANE 30-50, fit de edad y fit de modelo.
+
+Cada componente se normaliza internamente entre 0 y 1. Para variables de volumen se usa transformacion logaritmica `log1p()` antes de normalizar.
 
 Formula implementada:
 
 ```text
-Indice_Oportunidad =
+Score_Oportunidad =
 100 * (
   0.30 * Placas_Unicas_Normalizadas
   + 0.20 * Prima_Autos_Plus_Normalizada
@@ -280,20 +282,20 @@ minmax(participacion_canal_directo)
 Clasificacion:
 
 ```text
-Indice >= 80     -> Invertir fuerte
-Indice >= 60     -> Hacer piloto
-Indice >= 40     -> Monitorear
-Indice < 40      -> Baja prioridad
+Score >= 80     -> Invertir fuerte
+Score >= 60     -> Hacer piloto
+Score >= 40     -> Monitorear
+Score < 40      -> Baja prioridad
 ```
 
 La pestaña incluye:
 
 ```text
-mapa municipal por indicador seleccionable
+mapa por regional, departamento o municipio
 KPIs de placas, cotizaciones, prima y fit
 matriz de priorizacion: placas unicas vs Prima Autos Plus
 distribucion por categoria
-ranking municipal
+ranking del nivel seleccionado
 ```
 
 ### Mercado automotor
